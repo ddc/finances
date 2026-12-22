@@ -49,9 +49,10 @@ class TestDockerfileStructure:
     def test_multistage_build(self, project_root):
         content = (project_root / "backend" / "Dockerfile").read_text()
         assert "AS python-base" in content, "Missing python-base stage"
+        assert "FROM python-base AS builder" in content, "Missing builder stage derived from python-base"
         assert "AS final" in content, "Missing final stage"
-        assert "COPY --from=python-base" in content, (
-            "Final stage must copy the venv from python-base, not inherit its toolchain"
+        assert "COPY --from=builder" in content, (
+            "Final stage must copy the venv from builder, not inherit its toolchain"
         )
 
 
@@ -80,12 +81,22 @@ class TestDockerSmoke:
         )
         assert not result.stdout.strip(), f"Build toolchain leaked into final image:\n{result.stdout}"
 
-    def test_uv_available(self, docker_build, docker_bin):
+    def test_uv_not_in_final_image(self, docker_build, docker_bin):
+        """uv stays in the build stage and gunicorn runs from the venv."""
         result = subprocess.run(
-            [docker_bin, "run", "--rm", docker_build, "uv", "--version"],
+            [
+                docker_bin,
+                "run",
+                "--rm",
+                "--entrypoint",
+                "sh",
+                docker_build,
+                "-c",
+                "! command -v uv && /app/.venv/bin/gunicorn --version",
+            ],
             capture_output=True,
             text=True,
             timeout=30,
         )
-        assert result.returncode == 0
-        assert "uv" in result.stdout
+        assert result.returncode == 0, f"Unexpected uv or missing gunicorn:\n{result.stdout}{result.stderr}"
+        assert "gunicorn" in result.stdout

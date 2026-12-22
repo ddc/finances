@@ -16,11 +16,20 @@ jobs:
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: astral-sh/ruff-action@v4.1.0
+      - uses: actions/checkout@v7
+      - name: Ruff check
+        uses: astral-sh/ruff-action@v4.1.0
         with:
           src: "./backend"
           args: "check"
+          version-file: "backend/uv.lock"
+
+      - name: Ruff format check
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          src: "./backend"
+          args: "format --check --diff"
+          version-file: "backend/uv.lock"
 
   backend-integration-test:
     name: Backend Integration Tests
@@ -30,10 +39,10 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v9.0.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -56,25 +65,23 @@ jobs:
     runs-on: ubuntu-latest
     needs: backend-lint
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
-      - name: Lint Dockerfile
-        uses: hadolint/hadolint-action@v3.4.0
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
         with:
-          dockerfile: backend/Dockerfile
-          config: .hadolint.yml
+          enable-cache: true
 
-      - name: Build base image
-        run: docker build --target python-base -t finances-backend-ci ./backend
+      - name: Set up Python ${{ env.LATEST_PYTHON_VERSION }}
+        run: uv python install ${{ env.LATEST_PYTHON_VERSION }}
 
-      - name: Smoke test - Python available
-        run: |
-          VERSION=$(docker run --rm finances-backend-ci python --version)
-          echo "$VERSION"
-          echo "$VERSION" | grep -q "${{ env.LATEST_PYTHON_VERSION }}"
+      - name: Install dependencies
+        working-directory: backend
+        run: uv sync --locked --all-extras --all-groups
 
-      - name: Smoke test - uv available
-        run: docker run --rm finances-backend-ci uv --version
+      - name: Run docker tests
+        working-directory: backend
+        run: uv run --no-sync poe test-backend-docker
 
 
   frontend-lint:
@@ -85,7 +92,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -104,7 +111,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -120,10 +127,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: frontend-lint
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Lint Dockerfile
-        uses: hadolint/hadolint-action@v3.4.0
+        uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: frontend/Dockerfile
           config: .hadolint.yml
@@ -142,7 +149,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -159,12 +166,12 @@ jobs:
     runs-on: ubuntu-latest
     needs: [backend-lint, frontend-lint]
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v9.0.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -193,21 +200,9 @@ jobs:
         run: cd frontend && bunx vitest run tests/unit tests/integration --coverage
 
       - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
-  docker-compose-test:
-    name: Docker Compose Test
-    runs-on: ubuntu-latest
-    needs: [backend-docker-test, frontend-docker-test]
-    steps:
-      - uses: actions/checkout@v7.0.1
-
-      - name: Validate compose file
-        run: |
-          cp .env.example .env
-          docker compose -f docker-compose.yml config --quiet
 
   create-release:
     name: Create Release

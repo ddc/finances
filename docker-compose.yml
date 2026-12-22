@@ -2,6 +2,7 @@ name: finances
 
 services:
   backend:
+    image: localhost/finances-backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -27,11 +28,11 @@ services:
       - sh
       - -c
       - |
-        uv run --frozen --no-sync python manage.py migrate &&
-        uv run --frozen --no-sync python manage.py shell -c "from rest_framework.authtoken.models import Token; Token.objects.all().delete(); print('All auth tokens cleared')" &&
-        uv run --frozen --no-sync python manage.py seed_data &&
-        uv run --frozen --no-sync python manage.py collectstatic --noinput &&
-        uv run --frozen --no-sync gunicorn finances.wsgi:application --bind 0.0.0.0:8000 --workers 2
+        /app/.venv/bin/python manage.py migrate &&
+        /app/.venv/bin/python manage.py shell -c "from rest_framework.authtoken.models import Token; Token.objects.all().delete(); print('All auth tokens cleared')" &&
+        /app/.venv/bin/python manage.py seed_data &&
+        /app/.venv/bin/python manage.py collectstatic --noinput &&
+        /app/.venv/bin/gunicorn finances.wsgi:application --bind 0.0.0.0:8000 --workers 2
     healthcheck:
       test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/admin/login/', timeout=5)"]
       interval: 30s
@@ -40,6 +41,7 @@ services:
       start_period: 30s
 
   frontend:
+    image: localhost/finances-frontend:latest
     build:
       context: ./frontend
       dockerfile: Dockerfile
