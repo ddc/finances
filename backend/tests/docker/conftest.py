@@ -14,9 +14,9 @@ def project_root():
     return pathlib.Path(__file__).resolve().parents[3]
 
 
-@pytest.fixture(scope="session")
-def compose_file(project_root):
-    return str(project_root / "docker-compose.yml")
+@pytest.fixture(scope="session", params=["docker-compose.yml", "docker-compose-localdb.yml"])
+def compose_file(project_root, request):
+    return str(project_root / request.param)
 
 
 @pytest.fixture(scope="session")
