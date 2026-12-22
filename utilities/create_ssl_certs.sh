@@ -32,7 +32,7 @@ NC="\033[0m"
 
 # Get server IP from .env or use default
 if [[ -f "$PROJECT_DIR/.env" ]]; then
-    SERVER_IP=$(grep -E "^DJANGO_ALLOWED_HOSTS=" "$PROJECT_DIR/.env" | cut -d= -f2 | tr ',' '\n' | grep -E '^[0-9]+\.' | grep -v '^127\.' | head -1)
+    SERVER_IP=$(grep -E "^DJANGO_ALLOWED_HOSTS=" "$PROJECT_DIR/.env" | cut -d= -f2 | tr ',' '\n' | grep -E '^[0-9]+\.' | grep -v '^127\.' | head -1 || true)
 fi
 SERVER_IP="${SERVER_IP:-127.0.0.1}"
 
