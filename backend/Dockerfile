@@ -66,4 +66,4 @@ USER 65534:65534
 
 EXPOSE 8000
 
-CMD ["/app/.venv/bin/gunicorn", "finances.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2"]
+CMD ["/app/.venv/bin/gunicorn", "finances.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--no-control-socket"]
