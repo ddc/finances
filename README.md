@@ -191,7 +191,7 @@ On startup, the backend automatically:
 Seed data runs automatically on every deploy. To run it manually:
 
 ```bash
-docker compose exec backend uv run --frozen --no-sync python manage.py seed_data
+docker compose exec backend /app/.venv/bin/python manage.py seed_data
 ```
 
 This creates (if not already existing):
@@ -205,7 +205,7 @@ This creates (if not already existing):
 Or create a user manually:
 
 ```bash
-docker compose exec backend uv run --frozen --no-sync python manage.py createsuperuser
+docker compose exec backend /app/.venv/bin/python manage.py createsuperuser
 ```
 
 ### 6. Managing lookup tables
