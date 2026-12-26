@@ -1,6 +1,6 @@
 [project]
 name = "finances"
-version = "1.0.26"
+version = "1.0.27"
 description = "Personal finance management app"
 license = { text = "MIT" }
 readme = "README.md"
@@ -14,7 +14,7 @@ dependencies = [
   "gunicorn>=27.0.1",
   "psycopg2-binary>=2.9.13",
   "pydantic_settings>=2.16.4",
-  "pythonLogs>=7.0.2",
+  "pythonLogs>=8.0.1",
   "requests>=2.34.2",
   "uuid-utils>=1.3.0",
 ]
@@ -25,14 +25,15 @@ dev = [
   "poethepoet>=0.49.0",
   "pytest-django>=4.14.0",
   "ruff>=0.17.8",
-  "testcontainers[postgres]>=4.15.0",
+  "testcontainers[postgres]>=4.16.0",
 ]
 
 [tool.poe.tasks]
 # --- Backend ---
-linter-backend.shell = "uv run ruff check --fix . && uv run ruff format ."
-profile-backend = "uv run python -m profiling.sampling run --pstats -o profile_unit.prof -m pytest tests/unit"
-profile-backend-integration = "uv run python -m profiling.sampling run --pstats -o profile_integration.prof -m pytest tests/integration"
+linter-backend.sequence = [
+  { cmd = "uv run ruff check --fix ." },
+  { cmd = "uv run ruff format ." },
+]
 test-backend-unit.sequence = [
   { shell = "uv run coverage erase" },
   { shell = "uv run coverage run --append -m pytest tests/unit" },
@@ -43,6 +44,9 @@ test-backend-integration.sequence = [
   { shell = "uv run coverage run --append -m pytest tests/integration" },
   { shell = "uv run coverage report" },
 ]
+audit-backend = "uv audit --preview-features audit-command"
+profile-backend = "uv run python -m profiling.sampling run --pstats -o profile_unit.prof -m pytest tests/unit"
+profile-backend-integration = "uv run python -m profiling.sampling run --pstats -o profile_integration.prof -m pytest tests/integration"
 test-backend-docker = "uv run pytest tests/docker"
 hadolint-backend.shell = "docker run --rm -i -v $(pwd)/../.hadolint.yml:/.config/hadolint.yml:ro hadolint/hadolint < Dockerfile"
 update-backend.shell = "uv lock --upgrade && uv sync --all-extras --all-groups"
@@ -51,11 +55,9 @@ migration-backend = "uv run --frozen python manage.py migrate"
 linter-frontend.shell = "cd ../frontend && bun run lint"
 test-frontend.shell = "cd ../frontend && bunx vitest run tests/unit --coverage"
 test-frontend-integration.shell = "cd ../frontend && bunx vitest run tests/integration"
-sync-version.shell = "python3 -c \"import tomllib,json,pathlib; v=tomllib.load(open('pyproject.toml','rb'))['project']['version']; p=pathlib.Path('../frontend/package.json'); d=json.loads(p.read_text()); d['version']=v; p.write_text(json.dumps(d,indent=2)+'\\n'); print('Synced version: '+v)\""
+sync-version = "python3 -c \"import tomllib,json,pathlib; v=tomllib.load(open('pyproject.toml','rb'))['project']['version']; p=pathlib.Path('../frontend/package.json'); d=json.loads(p.read_text()); d['version']=v; p.write_text(json.dumps(d,indent=2)+'\\n'); print('Synced version: '+v)\""
 update-frontend.shell = "cd ../frontend && bun update && bun run build"
 # --- All ---
-linter.sequence = ["linter-backend", "linter-frontend"]
-updatedev.sequence = ["update-backend", "sync-version", "update-frontend"]
 tests.sequence = [
   "linter-backend",
   "linter-frontend",
@@ -69,6 +71,8 @@ tests.sequence = [
   "test-frontend",
   "test-frontend-integration",
 ]
+linter.sequence = ["linter-backend", "linter-frontend"]
+updatedev.sequence = ["linter", "update-backend", "audit-backend", "sync-version", "update-frontend"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.unit.test_settings"

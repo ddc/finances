@@ -180,7 +180,7 @@ wheels = [
 
 [[package]]
 name = "finances"
-version = "1.0.26"
+version = "1.0.27"
 source = { virtual = "." }
 dependencies = [
     { name = "django" },
@@ -209,7 +209,7 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "psycopg2-binary", specifier = ">=2.9.13" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
-    { name = "pythonlogs", specifier = ">=7.0.2" },
+    { name = "pythonlogs", specifier = ">=8.0.1" },
     { name = "requests", specifier = ">=2.34.2" },
     { name = "uuid-utils", specifier = ">=1.3.0" },
 ]
@@ -220,7 +220,7 @@ dev = [
     { name = "poethepoet", specifier = ">=0.49.0" },
     { name = "pytest-django", specifier = ">=4.14.0" },
     { name = "ruff", specifier = ">=0.17.8" },
-    { name = "testcontainers", extras = ["postgres"], specifier = ">=4.15.0" },
+    { name = "testcontainers", extras = ["postgres"], specifier = ">=4.16.0" },
 ]
 
 [[package]]
@@ -409,24 +409,24 @@ wheels = [
 
 [[package]]
 name = "python-dotenv"
-version = "1.2.4"
+version = "1.2.5"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/74/26/2fbeedb218a787a5eea551c7532cac4e009f83d689dd2faa0d0353473f86/python_dotenv-1.2.4.tar.gz", hash = "sha256:f0d53e69935a851c0dcc78f3ab7aaccd8cabef0b92382b576b824212902873c0", size = 60824, upload-time = "2026-10-01T05:36:10Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/82/6c/4ad2b1fd498588b670e69dede1e18e9e12674789105b7bf0e373abbd06f2/python_dotenv-1.2.5.tar.gz", hash = "sha256:1167a9181eac99aaee333b23145ef2c9c4f616bb079738aa7f4ccd2bbcaac245", size = 73214, upload-time = "2026-12-26T03:55:13.294Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/60/d1/38f3a3405989a89ac18390803e70c6ad7c7760da4f9b83cbeca0c44a0c72/python_dotenv-1.2.4-py3-none-any.whl", hash = "sha256:42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc", size = 23266, upload-time = "2026-10-01T05:36:08.633Z" },
+    { url = "https://files.pythonhosted.org/packages/d8/a4/fcf237989bf55cbec89815d0520bc804748ff216537b905b8bc1efa902b6/python_dotenv-1.2.5-py3-none-any.whl", hash = "sha256:073c49d7fb901a4825ab4a42bb8c4b18e1a13b7b920344888a6f40dc1f9ae300", size = 25450, upload-time = "2026-12-26T03:55:11.797Z" },
 ]
 
 [[package]]
 name = "pythonlogs"
-version = "7.0.2"
+version = "8.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pydantic-settings" },
+    { name = "python-dotenv" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f4/0e/4457c803f4cb502bba5fe783da4b75d8c6bd8ce4a8eae820f3bc83bb1f9f/pythonlogs-7.0.2.tar.gz", hash = "sha256:bf14e3382e1d486266322ce1bd541a64a8b1aab606c3734f07130b8437c56864", size = 21327, upload-time = "2026-08-17T19:29:45.511Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d9/79/e9a81b9886b71b6900bb1b377de000d2d8e73e72caa38e0664af2e4bd2e8/pythonlogs-8.0.1.tar.gz", hash = "sha256:a3680ce0be19eac2eab48594227fb1b95053d2a28ff7485901b656758c6539ae", size = 19610, upload-time = "2026-12-26T20:35:06.331Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/43/4c/c7b743a0241769d2d278ee2f9f625c5a719ec1c8a555818aa814853f2f5c/pythonlogs-7.0.2-py3-none-any.whl", hash = "sha256:434f92d22ecc0b38c2ddbc0d61e88e86ad166f604e1a0ef58a9a21f3af507040", size = 25271, upload-time = "2026-08-17T19:29:44.456Z" },
+    { url = "https://files.pythonhosted.org/packages/ce/15/951ad9d730154fd3b9c4285c373d7685b8819e7ded6e466b0ccead79acf9/pythonlogs-8.0.1-py3-none-any.whl", hash = "sha256:e07253ebc01cffb2ac2dfa120eafe73575205e70863d0fded4fdf6ed8aa1eb5a", size = 23148, upload-time = "2026-12-26T20:35:05.586Z" },
 ]
 
 [[package]]
@@ -516,7 +516,7 @@ wheels = [
 
 [[package]]
 name = "testcontainers"
-version = "4.15.0"
+version = "4.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "docker" },
@@ -525,9 +525,9 @@ dependencies = [
     { name = "urllib3" },
     { name = "wrapt" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4b/13/2cc466bddf26d0085f30a2b2bd56b7f8708b54a54db833eec97c5c69129b/testcontainers-4.15.0.tar.gz", hash = "sha256:085cde086337632e19002719460b7b80bbab2bdd51bb3ea04f77d0de96504706", size = 95340, upload-time = "2026-07-24T23:08:01.731Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0f/e4/05d173ff005f3300b23e137219ac212c9ad5c876847fbc86b4e031af1807/testcontainers-4.16.0.tar.gz", hash = "sha256:9de5b02fd5267732fcfd07b3ef7aaef88f269cfededf018469979032135c3918", size = 99544, upload-time = "2026-12-23T19:22:01.116Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/00/7e/424aac8b355597835deb333e757a0e94b5ccf38ad00f07fe6ed1f4e17c88/testcontainers-4.15.0-py3-none-any.whl", hash = "sha256:8796c14e76604031ad39cf0ed3b8e9806283a1fbf5270965c2b1c594caa31b74", size = 160771, upload-time = "2026-07-24T23:08:00.13Z" },
+    { url = "https://files.pythonhosted.org/packages/06/4d/74c04dac8aa3358d922d109159b59368db391e2b74d6f95d13fc130f4662/testcontainers-4.16.0-py3-none-any.whl", hash = "sha256:c94137e015d578c87d987286cd1a0d7a77c66f5f172796390fa04fab92cb23c5", size = 165852, upload-time = "2026-12-23T19:21:59.626Z" },
 ]
 
 [[package]]
