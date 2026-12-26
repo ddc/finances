@@ -1,6 +1,6 @@
 from core.constants.app_settings import AppSettings
 from pathlib import Path
-from pythonlogs import TimedRotatingLog
+from pythonlogs import TimedLogger
 
 ENV = AppSettings()
 
@@ -101,4 +101,4 @@ PTAX_CACHE_TTL_SECONDS = ENV.PTAX_CACHE_TTL_SECONDS
 
 LOGGING_CONFIG = None
 
-LOG = TimedRotatingLog()
+LOG = TimedLogger()
