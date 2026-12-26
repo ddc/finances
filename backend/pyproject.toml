@@ -70,6 +70,7 @@ tests.sequence = [
   { shell = "mkdir -p ../coverage-reports && uv run coverage xml" },
   "test-frontend",
   "test-frontend-integration",
+  { shell = "rm -rf ../coverage-reports" },
 ]
 linter.sequence = ["linter-backend", "linter-frontend"]
 updatedev.sequence = ["linter", "update-backend", "audit-backend", "sync-version", "update-frontend"]
