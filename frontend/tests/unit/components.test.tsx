@@ -39,6 +39,14 @@ describe("YearFilter", () => {
     const { container } = render(<YearFilter value="" onChange={vi.fn()} />);
     expect(container.querySelector("label")).toHaveTextContent("Year");
   });
+
+  it("lists every year from the current one down to 2010", async () => {
+    render(<YearFilter value="" onChange={vi.fn()} />);
+    fireEvent.mouseDown(screen.getByRole("combobox"));
+    const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    expect(options[1]).toBe(String(new Date().getFullYear()));
+    expect(options.at(-1)).toBe("2010");
+  });
 });
 
 describe("PageHeader", () => {

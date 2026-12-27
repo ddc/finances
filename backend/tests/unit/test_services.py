@@ -1,12 +1,24 @@
 import pytest
-from core.services.dashboard import get_dashboard_data
+from core.services.dashboard import get_dashboard_data, get_personal_dashboard_data
 from core.services.ptax import get_ptax_rate
 from datetime import date
 from decimal import Decimal
 from django.contrib.auth.models import User
 from tests.conftest import TEST_USER_PASSWORD
 from unittest.mock import MagicMock, patch
-lazy from core.models import Company, Currency, Deposit, Expense, ExpenseCategory
+lazy from core.models import (
+    Bank,
+    Company,
+    Currency,
+    Deposit,
+    Expense,
+    ExpenseCategory,
+    PersonalDeposit,
+    PersonalDepositSource,
+    PersonalExpense,
+    PersonalExpenseCategory,
+    Transfer,
+)
 lazy from core.services import ptax
 
 pytestmark = pytest.mark.django_db
@@ -73,3 +85,28 @@ class TestDashboardService:
         assert data["summary"]["total_income_brl"] == Decimal("5894.49")
         assert data["summary"]["total_expenses_brl"] == Decimal("4380.59")
         assert len(data["recent_activity"]) == 2
+
+    def test_personal_dashboard_counts_transfers_as_deposits(self):
+        user = User.objects.create_user(username="testuser", password=TEST_USER_PASSWORD)
+        category = PersonalExpenseCategory.objects.create(code="HOUSING", label="Housing")
+        source = PersonalDepositSource.objects.create(code="OTHER", label="Other")
+        bank = Bank.objects.create(code="TESTBANK", label="TestBank")
+        company_category = ExpenseCategory.objects.create(code="TAXES", label="Taxes")
+        Expense.objects.create(
+            expense_date=date(2026, 1, 5), category=company_category, amount=Decimal("100"), created_by=user
+        )
+        PersonalExpense.objects.create(
+            expense_date=date(2026, 1, 5), category=category, amount=Decimal("30"), created_by=user
+        )
+        PersonalDeposit.objects.create(
+            deposit_date=date(2026, 1, 3), source=source, amount=Decimal("50"), created_by=user
+        )
+        Transfer.objects.create(transfer_date=date(2026, 1, 4), bank=bank, amount_brl=Decimal("700"), created_by=user)
+        Transfer.objects.create(transfer_date=date(2025, 1, 4), bank=bank, amount_brl=Decimal("9"), created_by=user)
+
+        personal = get_personal_dashboard_data(2026, month=1)
+
+        assert personal["summary"] == {"total_deposits_brl": Decimal("750"), "total_expenses_brl": Decimal("30")}
+        assert personal["monthly"] == [{"month": 1, "deposits_brl": Decimal("750"), "expenses_brl": Decimal("30")}]
+        assert [a["description"] for a in personal["recent_activity"]] == ["Housing", "TestBank", "Other"]
+        assert get_dashboard_data(2026)["summary"]["total_expenses_brl"] == Decimal("100")

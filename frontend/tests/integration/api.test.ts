@@ -5,8 +5,9 @@ import { listExpenses, createExpense, updateExpense, deleteExpense } from "../..
 import { listDeposits, createDeposit, updateDeposit, deleteDeposit } from "../../src/api/deposits";
 import { listTransfers, createTransfer, updateTransfer, deleteTransfer } from "../../src/api/transfers";
 import { listNfeSamples, createNfeSample } from "../../src/api/nfeSamples";
-import { getDashboard } from "../../src/api/dashboard";
-import { listExpenseCategories, listCurrencies, listBanks, listCompanies } from "../../src/api/lookups";
+import { getDashboard, getPersonalDashboard } from "../../src/api/dashboard";
+import { listPersonalDeposits, listPersonalDepositSources, createPersonalDeposit, updatePersonalDeposit, deletePersonalDeposit } from "../../src/api/personalDeposits";
+import { listExpenseCategories, listExpenseSubCategories, listCurrencies, listBanks, listCompanies } from "../../src/api/lookups";
 
 vi.mock("../../src/api/client", () => ({
   default: {
@@ -251,5 +252,56 @@ describe("Dashboard API", () => {
     mockClient.get.mockResolvedValueOnce({ data: { year: 2026, currency: "EUR" } });
     await getDashboard(2026, undefined, "EUR");
     expect(mockClient.get).toHaveBeenCalledWith("/dashboard/", { params: { year: 2026, currency: "EUR" } });
+  });
+});
+
+describe("Personal API", () => {
+  it("reads the personal lookups", async () => {
+    mockClient.get.mockResolvedValue({ data: [] });
+    await listExpenseCategories("PERSONAL");
+    await listExpenseSubCategories("PERSONAL");
+    await listPersonalDepositSources();
+    expect(mockClient.get.mock.calls.map((c) => c[0])).toEqual([
+      "/personal/expense-categories/", "/personal/expense-sub-categories/", "/personal/deposit-sources/",
+    ]);
+  });
+
+  it("uses the personal expense endpoints", async () => {
+    mockClient.get.mockResolvedValue({ data: [] });
+    mockClient.post.mockResolvedValue({ data: { id: "1" } });
+    mockClient.put.mockResolvedValue({ data: { id: "1" } });
+    mockClient.delete.mockResolvedValue({});
+    await listExpenses({ year: "2026" }, "PERSONAL");
+    await createExpense({ amount: 10 }, undefined, undefined, undefined, "PERSONAL");
+    await updateExpense("1", { amount: 10 }, undefined, undefined, undefined, "PERSONAL");
+    await deleteExpense("1", "PERSONAL");
+    expect(mockClient.get).toHaveBeenCalledWith("/personal/expenses/", { params: { year: "2026" } });
+    expect(mockClient.post.mock.calls[0][0]).toBe("/personal/expenses/");
+    expect(mockClient.put.mock.calls[0][0]).toBe("/personal/expenses/1/");
+    expect(mockClient.delete).toHaveBeenCalledWith("/personal/expenses/1/");
+  });
+
+  it("uses the personal deposit endpoints", async () => {
+    mockClient.get.mockResolvedValue({ data: [] });
+    mockClient.post.mockResolvedValue({ data: { id: "1" } });
+    mockClient.put.mockResolvedValue({ data: { id: "1" } });
+    mockClient.delete.mockResolvedValue({});
+    const file = new File(["pdf"], "receipt.pdf", { type: "application/pdf" });
+    await listPersonalDeposits({ source: "OTHER" });
+    await createPersonalDeposit({ amount: 10 }, file);
+    await updatePersonalDeposit("1", { amount: 20 });
+    await deletePersonalDeposit("1");
+    expect(mockClient.get).toHaveBeenCalledWith("/personal/deposits/", { params: { source: "OTHER" } });
+    const [url, body] = mockClient.post.mock.calls[0];
+    expect(url).toBe("/personal/deposits/");
+    expect((body as FormData).get("deposit_file")).toBeInstanceOf(File);
+    expect(mockClient.put.mock.calls[0][0]).toBe("/personal/deposits/1/");
+    expect(mockClient.delete).toHaveBeenCalledWith("/personal/deposits/1/");
+  });
+
+  it("getPersonalDashboard sends the filters", async () => {
+    mockClient.get.mockResolvedValueOnce({ data: { year: 2026 } });
+    await getPersonalDashboard({ year: "2026" });
+    expect(mockClient.get).toHaveBeenCalledWith("/personal/dashboard/", { params: { year: "2026" } });
   });
 });

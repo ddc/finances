@@ -1,4 +1,5 @@
 from core.constants.messages import INVALID_CREDENTIALS
+from core.constants.variables import COMPANY_TRANSFER_SOURCE
 from core.models import (
     Bank,
     Company,
@@ -8,6 +9,11 @@ from core.models import (
     ExpenseCategory,
     ExpenseSubCategory,
     NfeSample,
+    PersonalDeposit,
+    PersonalDepositSource,
+    PersonalExpense,
+    PersonalExpenseCategory,
+    PersonalExpenseSubCategory,
     Transfer,
 )
 from core.permissions import IsAdminOrReadOnly
@@ -21,10 +27,17 @@ from core.serializers import (
     ExpenseSubCategorySerializer,
     LoginSerializer,
     NfeSerializer,
+    PersonalDepositSerializer,
+    PersonalDepositSourceSerializer,
+    PersonalExpenseCategorySerializer,
+    PersonalExpenseSerializer,
+    PersonalExpenseSubCategorySerializer,
+    TransferAsDepositSerializer,
     TransferSerializer,
     UserSerializer,
 )
-from core.services.dashboard import get_dashboard_data
+from core.services.dashboard import get_dashboard_data, get_personal_dashboard_data
+from core.services.files import without_file_contents
 from core.services.ptax import get_ptax_rate
 from django.conf import settings
 from django.contrib.auth import authenticate
@@ -111,6 +124,7 @@ class LoggingModelViewSet(viewsets.ModelViewSet):
             + " count="
             + str(qs.count())
         )
+        qs = without_file_contents(qs, getattr(qs.model, "FILE_FIELDS", ()))
         serializer = self.get_serializer(qs, many=True)
         return Response(serializer.data)
 
@@ -199,6 +213,24 @@ class DashboardView(APIView):
             data["ptax_venda"] = None
             data["ptax_data_hora"] = None
         return Response(data)
+
+
+class PersonalDashboardView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @staticmethod
+    def get(request: Request):
+        year = request.query_params.get("year")
+        month = request.query_params.get("month")
+        settings.LOG.info(
+            "Personal dashboard requested by "
+            + request.user.get_username()
+            + ": year="
+            + str(year)
+            + ", month="
+            + str(month)
+        )
+        return Response(get_personal_dashboard_data(int(year) if year else None, int(month) if month else None))
 
 
 class ExpenseViewSet(LoggingModelViewSet):
@@ -328,6 +360,66 @@ class ExpenseSubCategoryViewSet(viewsets.ReadOnlyModelViewSet):
         return qs
 
 
+class PersonalExpenseViewSet(ExpenseViewSet):
+    queryset = PersonalExpense.objects.select_related("category", "sub_category").order_by("-expense_date")
+    serializer_class = PersonalExpenseSerializer
+
+
+class PersonalExpenseCategoryViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = PersonalExpenseCategory.objects.all()
+    serializer_class = PersonalExpenseCategorySerializer
+    permission_classes = [IsAuthenticated]
+
+
+class PersonalExpenseSubCategoryViewSet(ExpenseSubCategoryViewSet):
+    queryset = PersonalExpenseSubCategory.objects.select_related("parent").all()
+    serializer_class = PersonalExpenseSubCategorySerializer
+
+
+class PersonalDepositSourceViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = PersonalDepositSource.objects.all()
+    serializer_class = PersonalDepositSourceSerializer
+    permission_classes = [IsAuthenticated]
+
+
+class PersonalDepositViewSet(LoggingModelViewSet):
+    queryset = PersonalDeposit.objects.select_related("source").order_by("-deposit_date")
+    serializer_class = PersonalDepositSerializer
+    permission_classes = [IsAdminOrReadOnly]
+
+    @staticmethod
+    def _save_file(instance, request):
+        f = request.FILES.get("deposit_file")
+        if f:
+            instance.deposit_file = f.read()
+            instance.deposit_filename = f.name
+            instance.save()
+
+    def perform_create(self, serializer):
+        instance = serializer.save(created_by=self.request.user)
+        self._save_file(instance, self.request)
+
+    def perform_update(self, serializer):
+        instance = serializer.save()
+        self._save_file(instance, self.request)
+
+    def get_queryset(self):
+        qs = self._filter_by_year_month(super().get_queryset(), "deposit_date")
+        source = self._get_param("source")
+        if source:
+            qs = qs.filter(source__code=source)
+        return qs
+
+    def list(self, request, *args, **kwargs):
+        """List personal deposits together with the transfers received from the company."""
+        rows = list(super().list(request, *args, **kwargs).data)
+        if self._get_param("source") in (None, "", COMPANY_TRANSFER_SOURCE):
+            transfers = self._filter_by_year_month(Transfer.objects.select_related("bank"), "transfer_date")
+            transfers = without_file_contents(transfers, Transfer.FILE_FIELDS)
+            rows += TransferAsDepositSerializer(transfers, many=True).data
+        return Response(sorted(rows, key=lambda row: row["deposit_date"], reverse=True))
+
+
 class CurrencyViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Currency.objects.all()
     serializer_class = CurrencySerializer
@@ -378,10 +470,10 @@ def _file_response(file_data, filename):
 
 class ExpenseFileView(APIView):
     permission_classes = [IsAuthenticated]
+    model = Expense
 
-    @staticmethod
-    def get(request, pk, file_type):
-        expense = Expense.objects.get(pk=pk)
+    def get(self, request, pk, file_type):
+        expense = self.model.objects.get(pk=pk)
         if file_type == "receipt":
             file_data = expense.receipt_file
             filename = expense.receipt_filename
@@ -396,6 +488,21 @@ class ExpenseFileView(APIView):
         if not file_data:
             return Response(status=status.HTTP_404_NOT_FOUND)
         return _file_response(file_data, filename or str(pk) + "_" + file_type + ".pdf")
+
+
+class PersonalExpenseFileView(ExpenseFileView):
+    model = PersonalExpense
+
+
+class PersonalDepositFileView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @staticmethod
+    def get(request, pk):
+        deposit = PersonalDeposit.objects.get(pk=pk)
+        if not deposit.deposit_file:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        return _file_response(deposit.deposit_file, deposit.deposit_filename or str(pk) + "_deposit.pdf")
 
 
 class DepositFileView(APIView):

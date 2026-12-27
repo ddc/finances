@@ -96,9 +96,10 @@ Base URL: `/api/v1/`
 
 ### Dashboard
 
-| Method | Endpoint    | Description                                     | Auth     |
-|--------|-------------|-------------------------------------------------|----------|
-| GET    | /dashboard/ | Aggregated data (year, month, currency filters) | Required |
+| Method | Endpoint             | Description                                     | Auth     |
+|--------|----------------------|-------------------------------------------------|----------|
+| GET    | /dashboard/          | Company aggregated data (year, month, currency) | Required |
+| GET    | /personal/dashboard/ | Personal aggregated data (year, month)          | Required |
 
 ### CRUD Endpoints
 
@@ -112,6 +113,22 @@ Base URL: `/api/v1/`
 | GET/PUT/DELETE | /transfers/{id}/   | Detail / Update / Delete  | Read: all, Write: admin |
 | GET/POST       | /nfe-samples/      | List / Create NFE samples | Read: all, Write: admin |
 | GET/PUT/DELETE | /nfe-samples/{id}/ | Detail / Update / Delete  | Read: all, Write: admin |
+
+### Personal Endpoints
+
+Company transfers are listed by `/personal/deposits/` as read-only deposits.
+
+| Method         | Endpoint                                  | Description                      | Auth                    |
+|----------------|-------------------------------------------|----------------------------------|-------------------------|
+| GET/POST       | /personal/expenses/                       | List / Create personal expenses  | Read: all, Write: admin |
+| GET/PUT/DELETE | /personal/expenses/{id}/                  | Detail / Update / Delete         | Read: all, Write: admin |
+| GET/POST       | /personal/deposits/                       | List / Create personal deposits  | Read: all, Write: admin |
+| GET/PUT/DELETE | /personal/deposits/{id}/                  | Detail / Update / Delete         | Read: all, Write: admin |
+| GET            | /personal/expenses/{id}/file/{file_type}/ | Download personal expense file   | Required                |
+| GET            | /personal/deposits/{id}/file/             | Download personal deposit file   | Required                |
+| GET            | /personal/expense-categories/             | List personal expense categories | Required                |
+| GET            | /personal/expense-sub-categories/         | List personal sub-categories     | Required                |
+| GET            | /personal/deposit-sources/                | List personal deposit sources    | Required                |
 
 ### File Downloads (PDF stored in PostgreSQL)
 
@@ -198,6 +215,12 @@ This creates (if not already existing):
 
 - **Admin user** — credentials from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`
 - **Expense categories** — from `SEED_CATEGORIES` in `.env`
+- **Expense sub-categories** — from `SEED_SUB_CATEGORIES` in `.env`, as `CATEGORY:CODE:Label`
+- **Personal expense categories and sub-categories** — from `SEED_PERSONAL_CATEGORIES` and
+  `SEED_PERSONAL_SUB_CATEGORIES` in `.env`, in the same formats. The Personal section is hidden while no personal
+  category exists
+- **Personal deposit sources** — from `SEED_PERSONAL_DEPOSIT_SOURCES` in `.env`. Company transfers are listed as personal
+  deposits automatically
 - **Currencies** — from `SEED_CURRENCIES` in `.env`
 - **Companies** — from `SEED_COMPANIES` in `.env`
 - **Banks** — from `SEED_BANKS` in `.env`

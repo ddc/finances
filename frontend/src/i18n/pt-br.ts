@@ -6,6 +6,8 @@ export default {
   nav: {
     dashboard: "Painel",
     expenses: "Despesas",
+    company: "Empresa",
+    personal: "Pessoal",
     deposits: "Depósitos",
     transfers: "Transferências",
     nfeSamples: "Modelos NFE",
@@ -66,6 +68,7 @@ export default {
   },
   expenses: {
     title: "Despesas",
+    titlePersonal: "Despesas Pessoais",
     addExpense: "Adicionar Despesa",
     editExpense: "Editar Despesa",
     date: "Data do Pagamento",
@@ -86,6 +89,12 @@ export default {
       TAXES: "Impostos",
       HEALTHCARE_PLAN: "Plano de Saúde",
       OTHER: "Outros",
+      HOUSING: "Moradia",
+      CREDIT_CARD: "Cartão de Crédito",
+      FINANCING: "Financiamento",
+      CAR: "Carro",
+      HEALTH: "Saúde",
+      EDUCATION: "Educação",
     },
   },
   deposits: {
@@ -144,6 +153,28 @@ export default {
     transferFile: "Comprovante de Transferência",
     uploadTransfer: "Anexar Comprovante de Transferência",
     banks: {
+      OTHER: "Outros",
+    },
+  },
+  personalDashboard: {
+    title: "Painel Pessoal",
+    deposits: "Depósitos",
+    totalDeposits: "Total de Depósitos",
+    depositsBySource: "Depósitos por Origem",
+  },
+  personalDeposits: {
+    title: "Depósitos Pessoais",
+    addDeposit: "Adicionar Depósito",
+    editDeposit: "Editar Depósito",
+    depositDate: "Data do Depósito",
+    source: "Origem",
+    amount: "Valor BRL",
+    description: "Descrição",
+    total: "Total BRL",
+    depositFile: "Comprovante",
+    uploadDeposit: "Enviar Comprovante",
+    sources: {
+      COMPANY_TRANSFER: "Empresa",
       OTHER: "Outros",
     },
   },

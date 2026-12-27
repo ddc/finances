@@ -1,11 +1,20 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthContext, type AuthContextType } from "../../src/hooks/useAuth";
 import { ThemeModeContext } from "../../src/hooks/useThemeMode";
 import Layout from "../../src/components/Layout";
 
 const mockLogout = vi.fn();
+const mockListExpenseCategories = vi.fn();
+
+vi.mock("../../src/api/lookups", () => ({
+  listExpenseCategories: (...args: unknown[]) => mockListExpenseCategories(...args),
+}));
+
+beforeEach(() => {
+  mockListExpenseCategories.mockResolvedValue([]);
+});
 
 const mockAuth: AuthContextType = {
   user: { id: "1", username: "admin", role: "admin" },
@@ -40,6 +49,23 @@ describe("Layout", () => {
     expect(screen.getByText("Deposits")).toBeInTheDocument();
     expect(screen.getByText("Transfers")).toBeInTheDocument();
     expect(screen.getByText("NFE Samples")).toBeInTheDocument();
+  });
+
+  it("groups company and personal pages when personal is enabled", async () => {
+    mockListExpenseCategories.mockResolvedValue([{ id: "p1", code: "HOUSING", label: "Housing" }]);
+    renderLayout();
+    const personal = within(await screen.findByRole("list", { name: "Personal" }));
+    expect(personal.getAllByRole("button").map((b) => b.textContent)).toEqual(["Dashboard", "Deposits", "Expenses"]);
+    const company = within(screen.getByRole("list", { name: "Company" }));
+    expect(company.getAllByRole("button")).toHaveLength(5);
+    expect(mockListExpenseCategories).toHaveBeenCalledWith("PERSONAL");
+  });
+
+  it("shows only the company pages, without groups, when there are no personal categories", async () => {
+    renderLayout();
+    await waitFor(() => expect(mockListExpenseCategories).toHaveBeenCalled());
+    expect(screen.queryByText("Personal")).not.toBeInTheDocument();
+    expect(screen.queryByText("Company")).not.toBeInTheDocument();
   });
 
   it("renders theme toggle button", () => {

@@ -1,0 +1,295 @@
+import { useState, useEffect, useCallback } from "react";
+import {
+  Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
+  TextField, FormControl, InputLabel, Select, MenuItem, IconButton,
+  Card, CardContent,
+} from "@mui/material";
+import { Add, Edit, Delete, Description } from "@mui/icons-material";
+import { PieChart, Pie, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
+import { useTranslation } from "react-i18next";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import dayjs from "dayjs";
+import type { GridColDef } from "@mui/x-data-grid";
+import CurrencyField from "../components/CurrencyField";
+import StyledDataGrid from "../components/StyledDataGrid";
+import { useAuth } from "../hooks/useAuth";
+import { listPersonalDeposits, listPersonalDepositSources, createPersonalDeposit, updatePersonalDeposit, deletePersonalDeposit } from "../api/personalDeposits";
+import DataGridExport from "../components/DataGridExport";
+import { MonthFilter, YearFilter } from "../components/PageFilters";
+import DeleteDialog from "../components/DeleteDialog";
+import PageHeader from "../components/PageHeader";
+import type { PersonalDeposit, PersonalDepositSource } from "../types";
+import CurrencyFlag from "../components/CurrencyFlag";
+import { sortOptionsOtherLast } from "../utils/i18nHelpers";
+
+const COMPANY_TRANSFER = "COMPANY_TRANSFER";
+const DYNAMIC_COLORS = ["#8b5cf6", "#6366f1", "#3b82f6", "#f97316", "#f59e0b", "#ec4899", "#14b8a6"];
+
+const today = () => new Date().toISOString().split("T")[0];
+const EMPTY_FORM = () => ({
+  deposit_date: today(),
+  source: "" as string,
+  amount: "",
+  description: "",
+});
+
+export default function PersonalDeposits() {
+  const { t, i18n } = useTranslation();
+  const numberLocale = i18n.language === "pt-BR" ? "pt-BR" : "en-US";
+  const formatNumber = (value: number) => Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 });
+
+  const { isAdmin } = useAuth();
+  const [rows, setRows] = useState<PersonalDeposit[]>([]);
+  const [sources, setSources] = useState<PersonalDepositSource[]>([]);
+  const [yearFilter, setYearFilter] = useState(String(new Date().getFullYear()));
+  const [monthFilter, setMonthFilter] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState(EMPTY_FORM());
+  const [submitted, setSubmitted] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [depositFile, setDepositFile] = useState<File | null>(null);
+
+  useEffect(() => { void listPersonalDepositSources().then(setSources); }, []);
+
+  const load = useCallback(() => {
+    const params: Record<string, string> = {};
+    if (yearFilter) params.year = yearFilter;
+    if (monthFilter) params.month = monthFilter;
+    if (sourceFilter) params.source = sourceFilter;
+    void listPersonalDeposits(params).then(setRows);
+  }, [yearFilter, monthFilter, sourceFilter]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const handleOpen = (deposit?: PersonalDeposit) => {
+    if (deposit) {
+      setEditingId(deposit.id);
+      setForm({
+        deposit_date: deposit.deposit_date,
+        source: deposit.source || "",
+        amount: String(deposit.amount),
+        description: deposit.description || "",
+      });
+    } else {
+      setEditingId(null);
+      const defaultSource = sources.find((s) => s.code === "OTHER") || sources[0];
+      setForm({ ...EMPTY_FORM(), source: defaultSource ? defaultSource.id : "" });
+    }
+    setSubmitted(false);
+    setDepositFile(null);
+    setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    setSubmitted(true);
+    if (!form.deposit_date || !form.source || !form.amount) return;
+    const payload = {
+      deposit_date: form.deposit_date,
+      source: form.source,
+      amount: Number(form.amount),
+      description: form.description,
+    };
+    if (editingId) {
+      await updatePersonalDeposit(editingId, payload, depositFile || undefined);
+    } else {
+      await createPersonalDeposit(payload, depositFile || undefined);
+    }
+    setDialogOpen(false);
+    load();
+  };
+
+  const handleDelete = async () => {
+    if (deleteId) {
+      await deletePersonalDeposit(deleteId);
+      setDeleteId(null);
+      load();
+    }
+  };
+
+  const sourceName = (code: string, fallback: string) => {
+    const key = "personalDeposits.sources." + code;
+    const translated = t(key);
+    return translated === key ? fallback : translated;
+  };
+
+  const filterOptions = [{ id: COMPANY_TRANSFER, code: COMPANY_TRANSFER, label: "Company" }, ...sources];
+
+  const columns: GridColDef[] = [
+    { field: "deposit_date", headerName: t("personalDeposits.depositDate"), flex: 1 },
+    { field: "source_label", headerName: t("personalDeposits.source"), flex: 1, valueGetter: (_value, row: PersonalDeposit) => sourceName(row.source_code, row.source_label) },
+    { field: "amount", headerName: t("personalDeposits.amount"), flex: 1, type: "number", valueFormatter: (value: number) => formatNumber(Number(value)) },
+    { field: "description", headerName: t("personalDeposits.description"), flex: 2 },
+    {
+      field: "actions",
+      headerName: t("common.actions"),
+      width: isAdmin ? 150 : 60,
+      sortable: false,
+      filterable: false,
+      renderCell: (params: { row: PersonalDeposit }) => (
+        <>
+          {params.row.has_deposit_file && (
+            <IconButton size="small" title={t("personalDeposits.depositFile")} onClick={() => window.open(`/api/v1/${params.row.from_transfer ? "transfers" : "personal/deposits"}/${params.row.id}/file/`, "_blank")}>
+              <Description fontSize="small" color="info" />
+            </IconButton>
+          )}
+          {isAdmin && !params.row.from_transfer && (
+            <>
+              <IconButton size="small" title={t("common.edit")} onClick={() => handleOpen(params.row)}><Edit fontSize="small" /></IconButton>
+              <IconButton size="small" title={t("common.delete")} color="error" onClick={() => setDeleteId(params.row.id)}><Delete fontSize="small" /></IconButton>
+            </>
+          )}
+        </>
+      ),
+    } as GridColDef,
+  ];
+
+  const sourceTotals = filterOptions.map((source, i) => ({
+    name: sourceName(source.code, source.label),
+    value: rows.filter((r) => r.source_code === source.code).reduce((sum, r) => sum + Number(r.amount), 0),
+    fill: DYNAMIC_COLORS[i % DYNAMIC_COLORS.length],
+  })).filter((d) => d.value > 0);
+
+  return (
+    <Box>
+      <PageHeader title={t("personalDeposits.title")} monthFilter={monthFilter} yearFilter={yearFilter}>
+        <FormControl size="small" sx={{ minWidth: 140 }}>
+          <InputLabel>{t("personalDeposits.source")}</InputLabel>
+          <Select value={sourceFilter} label={t("personalDeposits.source")} onChange={(e) => setSourceFilter(e.target.value)}>
+            <MenuItem value="">{t("filters.all")}</MenuItem>
+            {filterOptions.map((b) => (
+              <MenuItem key={b.id} value={b.code}>{sourceName(b.code, b.label)}</MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        <MonthFilter value={monthFilter} onChange={setMonthFilter} />
+        <YearFilter value={yearFilter} onChange={setYearFilter} />
+        {isAdmin && (
+          <Button variant="contained" startIcon={<Add />} onClick={() => handleOpen()}>
+            {t("personalDeposits.addDeposit")}
+          </Button>
+        )}
+      </PageHeader>
+
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, mb: 2 }}>
+        <Card sx={{ minWidth: 200 }}>
+          <CardContent sx={{ py: 1, "&:last-child": { pb: 1 } }}>
+            <Typography color="text.secondary" variant="body2">{t("personalDeposits.total")}{" "}<CurrencyFlag code="BRL" /></Typography>
+            <Typography variant="h6" sx={{ color: "#22c55e" }}>
+              R$ {rows.reduce((sum, r) => sum + Number(r.amount), 0).toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
+            </Typography>
+          </CardContent>
+        </Card>
+        {[...filterOptions].sort((a, b) => {
+          if (a.code === "OTHER") return 1;
+          if (b.code === "OTHER") return -1;
+          return 0;
+        }).map((source, i) => {
+          const sourceTotal = rows.filter((r) => r.source_code === source.code).reduce((sum, r) => sum + Number(r.amount), 0);
+          if (sourceTotal <= 0) return null;
+          return (
+            <Card key={source.code} sx={{ minWidth: 200 }}>
+              <CardContent sx={{ py: 1, "&:last-child": { pb: 1 } }}>
+                <Typography color="text.secondary" variant="body2">{"Total " + sourceName(source.code, source.label)}</Typography>
+                <Typography variant="h6" sx={{ color: DYNAMIC_COLORS[i % DYNAMIC_COLORS.length] }}>
+                  R$ {sourceTotal.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
+                </Typography>
+              </CardContent>
+            </Card>
+          );
+        })}
+        <Box sx={{ flexGrow: 1, display: "flex", justifyContent: "flex-end", alignItems: "center" }}>
+          <DataGridExport rows={rows} columns={columns.filter((c) => c.field !== "actions")} filename="personal-deposits" />
+        </Box>
+      </Box>
+
+      {sourceTotals.length > 0 && (
+        <Card sx={{ mb: 2 }}>
+          <CardContent>
+            <Typography variant="h6" gutterBottom>{t("personalDashboard.depositsBySource")}</Typography>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={sourceTotals}
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={100}
+                  dataKey="value"
+                  label={({ name, value }) => `${name}: R$ ${value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}`}
+                />
+                <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
+                <Legend formatter={(value, entry) => {
+                  const total = sourceTotals.reduce((s, d) => s + d.value, 0);
+                  const pct = total > 0 ? ((Number((entry.payload as Record<string, unknown>)?.value) / total) * 100).toFixed(1) : "0";
+                  return value + " (" + pct + "%)";
+                }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
+
+      <StyledDataGrid
+        rows={rows}
+        columns={columns}
+        getRowId={(row) => row.id}
+        autoHeight
+        initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
+      />
+
+      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>{editingId ? t("personalDeposits.editDeposit") : t("personalDeposits.addDeposit")}</DialogTitle>
+        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "16px !important" }}>
+          <DatePicker
+            label={t("personalDeposits.depositDate")}
+            value={form.deposit_date ? dayjs(form.deposit_date) : null}
+            onChange={(v) => setForm({ ...form, deposit_date: v ? v.format("YYYY-MM-DD") : "" })}
+            slotProps={{ textField: { required: true, error: submitted && !form.deposit_date } }}
+          />
+          <FormControl fullWidth required error={submitted && !form.source}>
+            <InputLabel>{t("personalDeposits.source")}</InputLabel>
+            <Select value={form.source} label={t("personalDeposits.source")} onChange={(e) => setForm({ ...form, source: e.target.value })}>
+              {sortOptionsOtherLast(sources, (b) => b.code, (b) => sourceName(b.code, b.label)).map((b) => (
+                <MenuItem key={b.id} value={b.id}>{sourceName(b.code, b.label)}</MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+          <CurrencyField
+            label={t("personalDeposits.amount")} value={form.amount}
+            onChange={(v) => setForm({ ...form, amount: v })}
+            required error={submitted && !form.amount}
+          />
+          <TextField
+            label={t("personalDeposits.description")} value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            multiline minRows={2}
+          />
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Button variant="outlined" component="label">
+              {t("personalDeposits.uploadDeposit")}
+              <input type="file" accept=".pdf,.png,.jpg,.jpeg" hidden onChange={(e) => setDepositFile(e.target.files?.[0] || null)} />
+            </Button>
+            {depositFile && <Typography variant="body2">{depositFile.name}</Typography>}
+            {!depositFile && editingId && rows.find((r) => r.id === editingId)?.has_deposit_file && (
+              <Typography variant="body2" color="text.secondary">
+                Current: Receipt uploaded
+              </Typography>
+            )}
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDialogOpen(false)}>{t("common.cancel")}</Button>
+          <Button variant="contained" onClick={handleSave}>{t("common.save")}</Button>
+        </DialogActions>
+      </Dialog>
+
+      <DeleteDialog
+        open={Boolean(deleteId)}
+        message={t("deleteConfirm.deposit")}
+        onClose={() => setDeleteId(null)}
+        onConfirm={handleDelete}
+      />
+    </Box>
+  );
+}

@@ -1,4 +1,5 @@
 from core.constants.messages import END_PERIOD_BEFORE_START, SUB_CATEGORY_PARENT_MISMATCH
+from core.constants.variables import COMPANY_TRANSFER_SOURCE
 from core.models import (
     Bank,
     Company,
@@ -8,8 +9,14 @@ from core.models import (
     ExpenseCategory,
     ExpenseSubCategory,
     NfeSample,
+    PersonalDeposit,
+    PersonalDepositSource,
+    PersonalExpense,
+    PersonalExpenseCategory,
+    PersonalExpenseSubCategory,
     Transfer,
 )
+from core.services.files import has_file
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
@@ -92,15 +99,15 @@ class ExpenseSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def get_has_receipt_file(obj):
-        return bool(obj.receipt_file)
+        return has_file(obj, "receipt_file")
 
     @staticmethod
     def get_has_nfe_file(obj):
-        return bool(obj.nfe_file)
+        return has_file(obj, "nfe_file")
 
     @staticmethod
     def get_has_payment_file(obj):
-        return bool(obj.payment_file)
+        return has_file(obj, "payment_file")
 
     def validate(self, attrs):
         category = attrs.get("category")
@@ -170,19 +177,19 @@ class DepositSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def get_has_nfe_file(obj):
-        return bool(obj.nfe_file)
+        return has_file(obj, "nfe_file")
 
     @staticmethod
     def get_has_invoice_file(obj):
-        return bool(obj.invoice_file)
+        return has_file(obj, "invoice_file")
 
     @staticmethod
     def get_has_transaction_file(obj):
-        return bool(obj.transaction_file)
+        return has_file(obj, "transaction_file")
 
     @staticmethod
     def get_has_conversion_file(obj):
-        return bool(obj.conversion_file)
+        return has_file(obj, "conversion_file")
 
     def validate(self, attrs):
         start = attrs.get("period_start")
@@ -216,7 +223,96 @@ class TransferSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def get_has_transfer_file(obj):
-        return bool(obj.transfer_file)
+        return has_file(obj, "transfer_file")
+
+
+class PersonalExpenseCategorySerializer(ExpenseCategorySerializer):
+    class Meta(ExpenseCategorySerializer.Meta):
+        model = PersonalExpenseCategory
+
+
+class PersonalExpenseSubCategorySerializer(ExpenseSubCategorySerializer):
+    class Meta(ExpenseSubCategorySerializer.Meta):
+        model = PersonalExpenseSubCategory
+
+
+class PersonalExpenseSerializer(ExpenseSerializer):
+    sub_category = serializers.PrimaryKeyRelatedField(
+        queryset=PersonalExpenseSubCategory.objects.all(), required=False, allow_null=True
+    )
+
+    class Meta(ExpenseSerializer.Meta):
+        model = PersonalExpense
+
+
+class PersonalDepositSourceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PersonalDepositSource
+        fields = ["id", "code", "label"]
+
+
+class PersonalDepositSerializer(serializers.ModelSerializer):
+    source_code = serializers.CharField(source="source.code", read_only=True)
+    source_label = serializers.CharField(source="source.label", read_only=True)
+    has_deposit_file = serializers.SerializerMethodField()
+    from_transfer = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PersonalDeposit
+        fields = [
+            "id",
+            "deposit_date",
+            "source",
+            "source_code",
+            "source_label",
+            "amount",
+            "description",
+            "has_deposit_file",
+            "from_transfer",
+            "created_by",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_by", "created_at", "updated_at"]
+
+    @staticmethod
+    def get_has_deposit_file(obj):
+        return has_file(obj, "deposit_file")
+
+    @staticmethod
+    def get_from_transfer(_obj):
+        return False
+
+
+class TransferAsDepositSerializer(serializers.ModelSerializer):
+    deposit_date = serializers.DateField(source="transfer_date")
+    source = serializers.SerializerMethodField()
+    source_code = serializers.SerializerMethodField()
+    source_label = serializers.CharField(source="bank.label")
+    amount = serializers.DecimalField(source="amount_brl", max_digits=10, decimal_places=2)
+    has_deposit_file = serializers.SerializerMethodField()
+    from_transfer = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Transfer
+        fields = PersonalDepositSerializer.Meta.fields
+        read_only_fields = fields
+
+    @staticmethod
+    def get_source(_obj):
+        return None
+
+    @staticmethod
+    def get_source_code(_obj):
+        return COMPANY_TRANSFER_SOURCE
+
+    @staticmethod
+    def get_has_deposit_file(obj):
+        return has_file(obj, "transfer_file")
+
+    @staticmethod
+    def get_from_transfer(_obj):
+        return True
 
 
 class NfeSerializer(serializers.ModelSerializer):

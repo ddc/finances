@@ -17,6 +17,8 @@ import Expenses from "./pages/Expenses";
 import Deposits from "./pages/Deposits";
 import Transfers from "./pages/Transfers";
 import NfeSamples from "./pages/NfeSamples";
+import PersonalDashboard from "./pages/PersonalDashboard";
+import PersonalDeposits from "./pages/PersonalDeposits";
 
 function buildTheme(mode: "light" | "dark") {
   return createTheme({ palette: { mode } });
@@ -81,10 +83,13 @@ export default function App() {
                 <Route path="/login" element={isAuthenticated ? <Navigate to="/" /> : <Login />} />
                 <Route element={isAuthenticated ? <Layout /> : <Navigate to="/login" />}>
                   <Route path="/" element={<Dashboard />} />
-                  <Route path="/expenses" element={<Expenses />} />
+                  <Route path="/expenses" element={<Expenses key="COMPANY" />} />
                   <Route path="/deposits" element={<Deposits />} />
                   <Route path="/transfers" element={<Transfers />} />
                   <Route path="/nfe-samples" element={<NfeSamples />} />
+                  <Route path="/personal" element={<PersonalDashboard />} />
+                  <Route path="/personal/deposits" element={<PersonalDeposits />} />
+                  <Route path="/personal/expenses" element={<Expenses key="PERSONAL" scope="PERSONAL" />} />
                 </Route>
               </Routes>
             </BrowserRouter>

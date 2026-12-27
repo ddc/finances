@@ -1,4 +1,13 @@
-from core.models import Bank, Company, Currency, ExpenseCategory, ExpenseSubCategory
+from core.models import (
+    Bank,
+    Company,
+    Currency,
+    ExpenseCategory,
+    ExpenseSubCategory,
+    PersonalDepositSource,
+    PersonalExpenseCategory,
+    PersonalExpenseSubCategory,
+)
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
@@ -27,24 +36,23 @@ class Command(BaseCommand):
         else:
             self._log("Admin user already exists", "warning")
 
-    def _seed_categories(self, env):
-        for entry in env.SEED_CATEGORIES.split(","):
+    def _seed_labels(self, raw, model, name):
+        for entry in raw.split(","):
             parts = entry.strip().split(":")
             if len(parts) >= 2:
-                _, created = ExpenseCategory.objects.get_or_create(code=parts[0], defaults={"label": parts[1]})
+                _, created = model.objects.get_or_create(code=parts[0], defaults={"label": parts[1]})
                 if created:
-                    self._log("  Created category: " + parts[0])
+                    self._log("  Created " + name + ": " + parts[0])
 
-    def _seed_sub_categories(self, env):
-        raw = getattr(env, "SEED_SUB_CATEGORIES", "") or ""
+    def _seed_sub_categories(self, raw, category_model, sub_category_model):
         for entry in raw.split(","):
             parts = entry.strip().split(":")
             if len(parts) >= 3:
-                parent = ExpenseCategory.objects.filter(code=parts[0]).first()
+                parent = category_model.objects.filter(code=parts[0]).first()
                 if parent is None:
                     self._log("  Skipped sub-category (unknown parent): " + parts[0], "warning")
                     continue
-                _, created = ExpenseSubCategory.objects.get_or_create(
+                _, created = sub_category_model.objects.get_or_create(
                     parent=parent, code=parts[1], defaults={"label": parts[2]}
                 )
                 if created:
@@ -79,8 +87,12 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self._log("Running seed_data command")
         self._seed_admin(settings.ENV)
-        self._seed_categories(settings.ENV)
-        self._seed_sub_categories(settings.ENV)
+        env = settings.ENV
+        self._seed_labels(env.SEED_CATEGORIES, ExpenseCategory, "category")
+        self._seed_sub_categories(env.SEED_SUB_CATEGORIES, ExpenseCategory, ExpenseSubCategory)
+        self._seed_labels(env.SEED_PERSONAL_CATEGORIES, PersonalExpenseCategory, "personal category")
+        self._seed_sub_categories(env.SEED_PERSONAL_SUB_CATEGORIES, PersonalExpenseCategory, PersonalExpenseSubCategory)
+        self._seed_labels(env.SEED_PERSONAL_DEPOSIT_SOURCES, PersonalDepositSource, "personal deposit source")
         self._seed_currencies(settings.ENV)
         self._seed_companies(settings.ENV)
         self._seed_banks(settings.ENV)

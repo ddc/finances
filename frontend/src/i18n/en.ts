@@ -6,6 +6,8 @@ export default {
   nav: {
     dashboard: "Dashboard",
     expenses: "Expenses",
+    company: "Company",
+    personal: "Personal",
     deposits: "Deposits",
     transfers: "Transfers",
     nfeSamples: "NFE Samples",
@@ -66,6 +68,7 @@ export default {
   },
   expenses: {
     title: "Expenses",
+    titlePersonal: "Personal Expenses",
     addExpense: "Add Expense",
     editExpense: "Edit Expense",
     date: "Payment Date",
@@ -86,6 +89,12 @@ export default {
       TAXES: "Taxes",
       HEALTHCARE_PLAN: "Healthcare Plan",
       OTHER: "Other",
+      HOUSING: "Housing",
+      CREDIT_CARD: "Credit Card",
+      FINANCING: "Financing",
+      CAR: "Car",
+      HEALTH: "Health",
+      EDUCATION: "Education",
     },
   },
   deposits: {
@@ -144,6 +153,28 @@ export default {
     transferFile: "Receipt",
     uploadTransfer: "Upload Receipt",
     banks: {
+      OTHER: "Other",
+    },
+  },
+  personalDashboard: {
+    title: "Personal Dashboard",
+    deposits: "Deposits",
+    totalDeposits: "Total Deposits",
+    depositsBySource: "Deposits by Source",
+  },
+  personalDeposits: {
+    title: "Personal Deposits",
+    addDeposit: "Add Deposit",
+    editDeposit: "Edit Deposit",
+    depositDate: "Deposit Date",
+    source: "Source",
+    amount: "Amount BRL",
+    description: "Description",
+    total: "Total BRL",
+    depositFile: "Receipt",
+    uploadDeposit: "Upload Receipt",
+    sources: {
+      COMPANY_TRANSFER: "Company",
       OTHER: "Other",
     },
   },
