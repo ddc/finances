@@ -158,7 +158,7 @@ export default function Transfers() {
           <Select value={bankFilter} label={t("filters.bank")} onChange={(e) => setBankFilter(e.target.value)}>
             <MenuItem value="">{t("filters.all")}</MenuItem>
             {banks.map((b) => (
-              <MenuItem key={b.id} value={b.id}>{bankName(b.code, b.label)}</MenuItem>
+              <MenuItem key={b.id} value={b.code}>{bankName(b.code, b.label)}</MenuItem>
             ))}
           </Select>
         </FormControl>

@@ -17,6 +17,7 @@ import { listCurrencies } from "../api/lookups";
 import type { DashboardData, CurrencyOption, Expense, Deposit, Transfer } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
 import { currencyColor, sortByCurrencyOrder } from "../utils/chartColors";
+import { yearOptions } from "../utils/years";
 import { useDashboardCharts } from "../hooks/useDashboardCharts";
 
 const PIE_COLORS = ["#6366f1", "#ef4444", "#3b82f6", "#22c55e"];
@@ -160,7 +161,7 @@ export default function Dashboard() {
                 setYear(val === "" ? "" : Number(val));
               }}>
               <MenuItem value="">{t("filters.all")}</MenuItem>
-              {Array.from({ length: 5 }, (_, i) => currentYear - i).map((y) => (
+              {yearOptions().map((y) => (
                 <MenuItem key={y} value={y}>{y}</MenuItem>
               ))}
             </Select>

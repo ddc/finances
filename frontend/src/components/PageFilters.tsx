@@ -1,5 +1,6 @@
 import { FormControl, InputLabel, Select, MenuItem } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import { yearOptions } from "../utils/years";
 
 const MONTH_KEYS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
@@ -28,19 +29,17 @@ export function MonthFilter({ value, onChange }: MonthFilterProps) {
 interface YearFilterProps {
   readonly value: string;
   readonly onChange: (value: string) => void;
-  readonly years?: number;
 }
 
-export function YearFilter({ value, onChange, years = 5 }: YearFilterProps) {
+export function YearFilter({ value, onChange }: YearFilterProps) {
   const { t } = useTranslation();
-  const currentYear = new Date().getFullYear();
 
   return (
     <FormControl size="small" sx={{ minWidth: 100 }}>
       <InputLabel>{t("filters.year")}</InputLabel>
       <Select value={value} label={t("filters.year")} onChange={(e) => onChange(e.target.value)}>
         <MenuItem value="">{t("filters.all")}</MenuItem>
-        {Array.from({ length: years }, (_, i) => currentYear - i).map((y) => (
+        {yearOptions().map((y) => (
           <MenuItem key={y} value={String(y)}>{y}</MenuItem>
         ))}
       </Select>

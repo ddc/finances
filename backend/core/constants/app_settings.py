@@ -23,6 +23,9 @@ class AppSettings(BaseSettings):
     SEED_SUB_CATEGORIES: str = Field(
         default="OFFICE:RENT:Rent,ACCOUNTING:ACCOUNTANT:Accountant,TAXES:TFE:TFE,HEALTHCARE_PLAN:MEDICAL:Medical,HEALTHCARE_PLAN:DENTAL:Dental"
     )
+    SEED_PERSONAL_CATEGORIES: str = Field(default="")
+    SEED_PERSONAL_SUB_CATEGORIES: str = Field(default="")
+    SEED_PERSONAL_DEPOSIT_SOURCES: str = Field(default="")
     SEED_BANKS: str = Field(default="BANK_OF_AMERICA:Bank of America")
     SEED_COMPANIES: str = Field(default="OTHER:Other")
 

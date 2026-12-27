@@ -1,11 +1,12 @@
-from core.models import Currency, Deposit, Expense, Transfer
+from core.models import Currency, Deposit, Expense, PersonalDeposit, PersonalExpense, Transfer
 from decimal import Decimal
 from django.conf import settings
-from django.db.models import Sum
+from django.db.models import QuerySet, Sum
 from django.db.models.functions import ExtractMonth
+from typing import Any
 
 
-def get_dashboard_data(year=None, month=None):
+def get_dashboard_data(year: int | None = None, month: int | None = None) -> dict[str, Any]:
     settings.LOG.debug("Building dashboard data: year=" + str(year) + ", month=" + str(month))
     deposit_qs = Deposit.objects.all()
     expense_qs = Expense.objects.all()
@@ -70,9 +71,9 @@ def get_dashboard_data(year=None, month=None):
         for m, data in sorted(months.items())
     ]
 
-    recent_expenses = expense_qs.select_related("category").order_by("-expense_date")[:30]
-    recent_deposits = deposit_qs.order_by("-deposit_date")[:30]
-    recent_transfers = transfer_qs.select_related("bank").order_by("-transfer_date")[:30]
+    recent_expenses = expense_qs.select_related("category").defer(*Expense.FILE_FIELDS).order_by("-expense_date")[:30]
+    recent_deposits = deposit_qs.defer(*Deposit.FILE_FIELDS).order_by("-deposit_date")[:30]
+    recent_transfers = transfer_qs.select_related("bank").defer(*Transfer.FILE_FIELDS).order_by("-transfer_date")[:30]
 
     recent_activity = sorted(
         [
@@ -133,4 +134,53 @@ def get_dashboard_data(year=None, month=None):
         },
         "monthly": monthly,
         "recent_activity": recent_activity,
+    }
+
+
+def _filter_period(qs: QuerySet, date_field: str, year: int | None, month: int | None) -> QuerySet:
+    if year:
+        qs = qs.filter(**{date_field + "__year": year})
+    if month:
+        qs = qs.filter(**{date_field + "__month": month})
+    return qs
+
+
+def get_personal_dashboard_data(year: int | None = None, month: int | None = None) -> dict[str, Any]:
+    """Build personal totals, counting company transfers as deposits."""
+    settings.LOG.debug("Building personal dashboard data: year=" + str(year) + ", month=" + str(month))
+    sources = [
+        ("deposit", PersonalDeposit, "deposit_date", "amount", "source"),
+        ("deposit", Transfer, "transfer_date", "amount_brl", "bank"),
+        ("expense", PersonalExpense, "expense_date", "amount", "category"),
+    ]
+    totals = {"deposit": Decimal("0"), "expense": Decimal("0")}
+    months: dict[int, dict[str, Decimal]] = {}
+    activity = []
+    for kind, model, date_field, amount_field, label_field in sources:
+        qs = _filter_period(model.objects.all(), date_field, year, month)
+        rows = qs.annotate(month=ExtractMonth(date_field)).values("month").annotate(total=Sum(amount_field))
+        for row in rows.order_by("month"):
+            totals[kind] += row["total"]
+            entry = months.setdefault(row["month"], {"deposit": Decimal("0"), "expense": Decimal("0")})
+            entry[kind] += row["total"]
+        recent = qs.defer(*model.FILE_FIELDS).select_related(label_field).order_by("-" + date_field)[:30]
+        activity += [
+            {
+                "type": kind,
+                "description": getattr(obj, label_field).label,
+                "amount_brl": getattr(obj, amount_field),
+                "date": str(getattr(obj, date_field)),
+            }
+            for obj in recent
+        ]
+
+    return {
+        "year": year,
+        "month": month,
+        "summary": {"total_deposits_brl": totals["deposit"], "total_expenses_brl": totals["expense"]},
+        "monthly": [
+            {"month": m, "deposits_brl": data["deposit"], "expenses_brl": data["expense"]}
+            for m, data in sorted(months.items())
+        ],
+        "recent_activity": sorted(activity, key=lambda x: x["date"], reverse=True)[:30],
     }

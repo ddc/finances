@@ -13,13 +13,13 @@ import type { GridColDef } from "@mui/x-data-grid";
 import CurrencyField from "../components/CurrencyField";
 import StyledDataGrid from "../components/StyledDataGrid";
 import { useAuth } from "../hooks/useAuth";
-import { listExpenses, createExpense, updateExpense, deleteExpense } from "../api/expenses";
+import { listExpenses, createExpense, updateExpense, deleteExpense, expensesPath } from "../api/expenses";
 import { listExpenseCategories, listExpenseSubCategories } from "../api/lookups";
 import DataGridExport from "../components/DataGridExport";
 import { MonthFilter, YearFilter } from "../components/PageFilters";
 import DeleteDialog from "../components/DeleteDialog";
 import PageHeader from "../components/PageHeader";
-import type { Expense, ExpenseCategory, ExpenseSubCategory } from "../types";
+import type { Expense, ExpenseCategory, ExpenseSubCategory, Scope } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
 import { sortOptionsOtherLast } from "../utils/i18nHelpers";
 
@@ -28,9 +28,14 @@ const DYNAMIC_COLORS = ["#8b5cf6", "#6366f1", "#3b82f6", "#f97316", "#f59e0b", "
 const today = () => new Date().toISOString().split("T")[0];
 const EMPTY_FORM = () => ({ expense_date: today(), category: "" as string, sub_category: "" as string, description: "", amount: "" });
 
-export default function Expenses() {
+interface ExpensesProps {
+  readonly scope?: Scope;
+}
+
+export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
   const { t, i18n } = useTranslation();
   const numberLocale = i18n.language === "pt-BR" ? "pt-BR" : "en-US";
+  const fileUrl = (id: string, type: string) => `/api/v1${expensesPath(scope)}${id}/file/${type}/`;
   const formatNumber = (value: number) => Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 });
 
   const { isAdmin } = useAuth();
@@ -49,16 +54,16 @@ export default function Expenses() {
   const [nfeFile, setNfeFile] = useState<File | null>(null);
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
 
-  useEffect(() => { void listExpenseCategories().then(setCategories); }, []);
-  useEffect(() => { void listExpenseSubCategories().then(setSubCategories); }, []);
+  useEffect(() => { void listExpenseCategories(scope).then(setCategories); }, [scope]);
+  useEffect(() => { void listExpenseSubCategories(scope).then(setSubCategories); }, [scope]);
 
   const load = useCallback(() => {
     const params: Record<string, string> = {};
     if (yearFilter) params.year = yearFilter;
     if (monthFilter) params.month = monthFilter;
     if (categoryFilter) params.category = categoryFilter;
-    void listExpenses(params).then(setRows);
-  }, [yearFilter, monthFilter, categoryFilter]);
+    void listExpenses(params, scope).then(setRows);
+  }, [scope, yearFilter, monthFilter, categoryFilter]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -97,9 +102,9 @@ export default function Expenses() {
       amount: Number(form.amount),
     };
     if (editingId) {
-      await updateExpense(editingId, payload, receiptFile || undefined, nfeFile || undefined, paymentFile || undefined);
+      await updateExpense(editingId, payload, receiptFile || undefined, nfeFile || undefined, paymentFile || undefined, scope);
     } else {
-      await createExpense(payload, receiptFile || undefined, nfeFile || undefined, paymentFile || undefined);
+      await createExpense(payload, receiptFile || undefined, nfeFile || undefined, paymentFile || undefined, scope);
     }
     setDialogOpen(false);
     load();
@@ -107,7 +112,7 @@ export default function Expenses() {
 
   const handleDelete = async () => {
     if (deleteId) {
-      await deleteExpense(deleteId);
+      await deleteExpense(deleteId, scope);
       setDeleteId(null);
       load();
     }
@@ -140,17 +145,17 @@ export default function Expenses() {
       renderCell: (params: { row: Expense }) => (
         <>
           {params.row.has_receipt_file && (
-            <IconButton size="small" title={t("expenses.receiptFile")} onClick={() => window.open(`/api/v1/expenses/${params.row.id}/file/receipt/`, "_blank")}>
+            <IconButton size="small" title={t("expenses.receiptFile")} onClick={() => window.open(fileUrl(params.row.id, "receipt"), "_blank")}>
               <Description fontSize="small" color="info" />
             </IconButton>
           )}
           {params.row.has_nfe_file && (
-            <IconButton size="small" title={t("expenses.nfeFile")} onClick={() => window.open(`/api/v1/expenses/${params.row.id}/file/nfe/`, "_blank")}>
+            <IconButton size="small" title={t("expenses.nfeFile")} onClick={() => window.open(fileUrl(params.row.id, "nfe"), "_blank")}>
               <Receipt fontSize="small" color="success" />
             </IconButton>
           )}
           {params.row.has_payment_file && (
-            <IconButton size="small" title={t("expenses.paymentFile")} onClick={() => window.open(`/api/v1/expenses/${params.row.id}/file/payment/`, "_blank")}>
+            <IconButton size="small" title={t("expenses.paymentFile")} onClick={() => window.open(fileUrl(params.row.id, "payment"), "_blank")}>
               <AccountBalance fontSize="small" color="warning" />
             </IconButton>
           )}
@@ -174,13 +179,13 @@ export default function Expenses() {
 
   return (
     <Box>
-      <PageHeader title={t("expenses.title")} monthFilter={monthFilter} yearFilter={yearFilter}>
+      <PageHeader title={t(scope === "PERSONAL" ? "expenses.titlePersonal" : "expenses.title")} monthFilter={monthFilter} yearFilter={yearFilter}>
         <FormControl size="small" sx={{ minWidth: 160 }}>
           <InputLabel>{t("filters.category")}</InputLabel>
           <Select value={categoryFilter} label={t("filters.category")} onChange={(e) => setCategoryFilter(e.target.value)}>
             <MenuItem value="">{t("filters.all")}</MenuItem>
             {categories.map((c) => (
-              <MenuItem key={c.id} value={c.id}>{categoryName(c.code, c.label)}</MenuItem>
+              <MenuItem key={c.id} value={c.code}>{categoryName(c.code, c.label)}</MenuItem>
             ))}
           </Select>
         </FormControl>
@@ -221,7 +226,7 @@ export default function Expenses() {
           );
         })}
         <Box sx={{ flexGrow: 1, display: "flex", justifyContent: "flex-end", alignItems: "center" }}>
-          <DataGridExport rows={rows} columns={columns.filter((c) => c.field !== "actions")} filename="expenses" />
+          <DataGridExport rows={rows} columns={columns.filter((c) => c.field !== "actions")} filename={scope === "PERSONAL" ? "expenses-personal" : "expenses"} />
         </Box>
       </Box>
 

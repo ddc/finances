@@ -80,6 +80,8 @@ class Bank(BaseModel):
 
 
 class Expense(BaseModel):
+    FILE_FIELDS = ("receipt_file", "nfe_file", "payment_file")
+
     expense_date = models.DateField()
     category = models.ForeignKey(ExpenseCategory, on_delete=models.PROTECT, related_name="expenses")
     sub_category = models.ForeignKey(
@@ -100,6 +102,8 @@ class Expense(BaseModel):
 
 
 class Deposit(BaseModel):
+    FILE_FIELDS = ("nfe_file", "invoice_file", "transaction_file", "conversion_file")
+
     deposit_date = models.DateField()
     company = models.ForeignKey(Company, on_delete=models.PROTECT, related_name="deposits")
     invoice_number = models.CharField(max_length=50, blank=True, default="")
@@ -128,6 +132,8 @@ class Deposit(BaseModel):
 
 
 class Transfer(BaseModel):
+    FILE_FIELDS = ("transfer_file",)
+
     transfer_date = models.DateField()
     bank = models.ForeignKey(Bank, on_delete=models.PROTECT, related_name="transfers")
     amount_brl = models.DecimalField(max_digits=10, decimal_places=2)
@@ -138,6 +144,80 @@ class Transfer(BaseModel):
 
     def __str__(self):
         return f"{self.bank} - R${self.amount_brl}"
+
+
+class PersonalExpenseCategory(BaseModel):
+    code = models.CharField(max_length=50, unique=True)
+    label = models.CharField(max_length=50)
+
+    class Meta:
+        verbose_name_plural = "Personal Expense Categories"
+        ordering = ["label"]
+
+    def __str__(self):
+        return self.label
+
+
+class PersonalExpenseSubCategory(BaseModel):
+    parent = models.ForeignKey(PersonalExpenseCategory, on_delete=models.PROTECT, related_name="sub_categories")
+    code = models.CharField(max_length=50)
+    label = models.CharField(max_length=50)
+
+    class Meta:
+        verbose_name_plural = "Personal Expense Sub Categories"
+        unique_together = [("parent", "code")]
+        ordering = ["label"]
+
+    def __str__(self):
+        return self.parent.label + " / " + self.label
+
+
+class PersonalExpense(BaseModel):
+    FILE_FIELDS = ("receipt_file", "nfe_file", "payment_file")
+
+    expense_date = models.DateField()
+    category = models.ForeignKey(PersonalExpenseCategory, on_delete=models.PROTECT, related_name="expenses")
+    sub_category = models.ForeignKey(
+        PersonalExpenseSubCategory, on_delete=models.PROTECT, null=True, blank=True, related_name="expenses"
+    )
+    description = models.TextField(blank=True, default="")
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    receipt_file = models.BinaryField(null=True, blank=True)
+    receipt_filename = models.CharField(max_length=255, blank=True, default="")
+    nfe_file = models.BinaryField(null=True, blank=True)
+    nfe_filename = models.CharField(max_length=255, blank=True, default="")
+    payment_file = models.BinaryField(null=True, blank=True)
+    payment_filename = models.CharField(max_length=255, blank=True, default="")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="personal_expenses")
+
+    def __str__(self):
+        return f"{self.category} - R${self.amount}"
+
+
+class PersonalDepositSource(BaseModel):
+    code = models.CharField(max_length=50, unique=True)
+    label = models.CharField(max_length=50)
+
+    class Meta:
+        ordering = ["label"]
+
+    def __str__(self):
+        return self.label
+
+
+class PersonalDeposit(BaseModel):
+    FILE_FIELDS = ("deposit_file",)
+
+    deposit_date = models.DateField()
+    source = models.ForeignKey(PersonalDepositSource, on_delete=models.PROTECT, related_name="deposits")
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    description = models.TextField(blank=True, default="")
+    deposit_file = models.BinaryField(null=True, blank=True)
+    deposit_filename = models.CharField(max_length=255, blank=True, default="")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="personal_deposits")
+
+    def __str__(self):
+        return f"{self.source} - R${self.amount}"
 
 
 class NfeSample(BaseModel):

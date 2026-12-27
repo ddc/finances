@@ -5,6 +5,8 @@ export interface User {
 }
 
 
+export type Scope = "COMPANY" | "PERSONAL";
+
 export interface ExpenseCategory {
   id: string;
   code: string;
@@ -97,6 +99,47 @@ export interface Transfer {
   created_by: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface PersonalDepositSource {
+  id: string;
+  code: string;
+  label: string;
+}
+
+export interface PersonalDeposit {
+  id: string;
+  deposit_date: string;
+  source: string | null;
+  source_code: string;
+  source_label: string;
+  amount: number;
+  description: string;
+  has_deposit_file: boolean;
+  from_transfer: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PersonalDashboardData {
+  year: number | null;
+  month: number | null;
+  summary: {
+    total_deposits_brl: number;
+    total_expenses_brl: number;
+  };
+  monthly: Array<{
+    month: number;
+    deposits_brl: number;
+    expenses_brl: number;
+  }>;
+  recent_activity: Array<{
+    type: "expense" | "deposit";
+    description: string;
+    amount_brl: number;
+    date: string;
+  }>;
 }
 
 export interface NfeSample {

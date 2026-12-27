@@ -7,18 +7,23 @@ from core.models import (
     ExpenseCategory,
     ExpenseSubCategory,
     NfeSample,
+    PersonalDeposit,
+    PersonalDepositSource,
+    PersonalExpense,
+    PersonalExpenseCategory,
+    PersonalExpenseSubCategory,
     Transfer,
 )
 from django.contrib import admin
 
 
-@admin.register(ExpenseCategory)
+@admin.register(ExpenseCategory, PersonalExpenseCategory)
 class ExpenseCategoryAdmin(admin.ModelAdmin):
     list_display = ("code", "label")
     search_fields = ("code", "label")
 
 
-@admin.register(ExpenseSubCategory)
+@admin.register(ExpenseSubCategory, PersonalExpenseSubCategory)
 class ExpenseSubCategoryAdmin(admin.ModelAdmin):
     list_display = ("parent", "code", "label")
     list_filter = ("parent",)
@@ -31,7 +36,7 @@ class CurrencyAdmin(admin.ModelAdmin):
     search_fields = ("code", "label")
 
 
-@admin.register(Bank)
+@admin.register(Bank, PersonalDepositSource)
 class BankAdmin(admin.ModelAdmin):
     list_display = ("code", "label")
     search_fields = ("code", "label")
@@ -43,7 +48,7 @@ class CompanyAdmin(admin.ModelAdmin):
     search_fields = ("code", "label")
 
 
-@admin.register(Expense)
+@admin.register(Expense, PersonalExpense)
 class ExpenseAdmin(admin.ModelAdmin):
     list_display = ("expense_date", "category", "sub_category", "amount", "created_by", "created_at")
     list_filter = ("category", "sub_category")
@@ -73,3 +78,9 @@ class TransferAdmin(admin.ModelAdmin):
 class NfeSampleAdmin(admin.ModelAdmin):
     list_display = ("description", "created_by", "created_at")
     search_fields = ("description", "body")
+
+
+@admin.register(PersonalDeposit)
+class PersonalDepositAdmin(admin.ModelAdmin):
+    list_display = ("deposit_date", "source", "amount", "created_by", "created_at")
+    list_filter = ("source",)

@@ -4,7 +4,7 @@ import packageJson from "../../package.json";
 import { useTranslation } from "react-i18next";
 import {
   Box, Drawer, List, ListItemButton, ListItemIcon, ListItemText,
-  AppBar, Toolbar, Typography, IconButton, Menu, MenuItem, Tooltip, Divider, Link,
+  AppBar, Toolbar, Typography, IconButton, Menu, MenuItem, Tooltip, Divider, Link, ListSubheader,
 } from "@mui/material";
 import {
   Dashboard as DashboardIcon, Receipt, AccountBalance, SwapHoriz,
@@ -13,6 +13,7 @@ import {
 } from "@mui/icons-material";
 import { useAuth } from "../hooks/useAuth";
 import { useThemeMode } from "../hooks/useThemeMode";
+import { usePersonalEnabled } from "../hooks/usePersonalEnabled";
 
 const DRAWER_WIDTH = 240;
 
@@ -26,14 +27,23 @@ export default function Layout() {
   const [langAnchorEl, setLangAnchorEl] = useState<null | HTMLElement>(null);
   const appVersion = packageJson.version;
   const [drawerOpen, setDrawerOpen] = useState(true);
+  const personalEnabled = usePersonalEnabled();
 
-  const navItems = [
+  const companyItems = [
     { label: t("nav.dashboard"), path: "/", icon: <DashboardIcon /> },
     { label: t("nav.deposits"), path: "/deposits", icon: <AccountBalance /> },
     { label: t("nav.expenses"), path: "/expenses", icon: <Receipt /> },
     { label: t("nav.transfers"), path: "/transfers", icon: <SwapHoriz /> },
     { label: t("nav.nfeSamples"), path: "/nfe-samples", icon: <Description /> },
   ];
+  const personalItems = [
+    { label: t("nav.dashboard"), path: "/personal", icon: <DashboardIcon /> },
+    { label: t("nav.deposits"), path: "/personal/deposits", icon: <AccountBalance /> },
+    { label: t("nav.expenses"), path: "/personal/expenses", icon: <Receipt /> },
+  ];
+  const navSections = personalEnabled
+    ? [{ title: t("nav.company"), items: companyItems }, { title: t("nav.personal"), items: personalItems }]
+    : [{ title: "", items: companyItems }];
 
   const handleLogout = async () => {
     setAnchorEl(null);
@@ -101,18 +111,26 @@ export default function Layout() {
         }}
       >
         <Toolbar />
-        <List sx={{ flexGrow: 1 }}>
-          {navItems.map((item) => (
-            <ListItemButton
-              key={item.path}
-              selected={location.pathname === item.path}
-              onClick={() => navigate(item.path)}
+        <Box sx={{ flexGrow: 1 }}>
+          {navSections.map((section) => (
+            <List
+              key={section.title}
+              aria-label={section.title || undefined}
+              subheader={section.title ? <ListSubheader>{section.title}</ListSubheader> : undefined}
             >
-              <ListItemIcon>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.label} />
-            </ListItemButton>
+              {section.items.map((item) => (
+                <ListItemButton
+                  key={item.path}
+                  selected={location.pathname === item.path}
+                  onClick={() => navigate(item.path)}
+                >
+                  <ListItemIcon>{item.icon}</ListItemIcon>
+                  <ListItemText primary={item.label} />
+                </ListItemButton>
+              ))}
+            </List>
           ))}
-        </List>
+        </Box>
         <Box sx={{ textAlign: "center", pb: 2 }}>
           <Typography variant="caption" color="text.secondary">
             {appVersion ? t("app.version", { version: appVersion }) : ""}
