@@ -5,7 +5,6 @@ import {
   Card, CardContent,
 } from "@mui/material";
 import { Add, Edit, Delete, Description } from "@mui/icons-material";
-import { PieChart, Pie, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
 import { useTranslation } from "react-i18next";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
@@ -19,11 +18,11 @@ import DataGridExport from "../components/DataGridExport";
 import { MonthFilter, YearFilter } from "../components/PageFilters";
 import DeleteDialog from "../components/DeleteDialog";
 import PageHeader from "../components/PageHeader";
+import PieCard from "../components/PieCard";
 import type { Transfer, BankOption } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
+import { DYNAMIC_COLORS } from "../utils/chartColors";
 import { sortOptionsOtherLast } from "../utils/i18nHelpers";
-
-const DYNAMIC_COLORS = ["#8b5cf6", "#6366f1", "#3b82f6", "#f97316", "#f59e0b", "#ec4899", "#14b8a6"];
 
 const today = () => new Date().toISOString().split("T")[0];
 const EMPTY_FORM = () => ({
@@ -204,28 +203,7 @@ export default function Transfers() {
       </Box>
 
       {bankTotals.length > 0 && (
-        <Card sx={{ mb: 2 }}>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>{t("dashboard.transfersByBank")}</Typography>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={bankTotals}
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  dataKey="value"
-                />
-                <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                <Legend formatter={(value, entry) => {
-                  const total = bankTotals.reduce((s, d) => s + d.value, 0);
-                  const pct = total > 0 ? ((Number((entry.payload as Record<string, unknown>)?.value) / total) * 100).toFixed(1) : "0";
-                  return value + ": R$ " + formatNumber(Number((entry.payload as Record<string, unknown>)?.value)) + " (" + pct + "%)";
-                }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+        <PieCard title={t("dashboard.transfersByBank")} slices={bankTotals} formatValue={(value) => "R$ " + formatNumber(value)} mb={2} />
       )}
 
       <StyledDataGrid

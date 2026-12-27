@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { Box, Card, CardContent, Typography, List, ListItem, ListItemText } from "@mui/material";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer,
-  PieChart, Pie,
 } from "recharts";
 import { useTranslation } from "react-i18next";
 import { getPersonalDashboard } from "../api/dashboard";
@@ -10,63 +9,23 @@ import { listExpenses } from "../api/expenses";
 import { listPersonalDeposits } from "../api/personalDeposits";
 import { MonthFilter, YearFilter } from "../components/PageFilters";
 import PageHeader from "../components/PageHeader";
+import PieCard from "../components/PieCard";
 import type { Expense, PersonalDashboardData, PersonalDeposit } from "../types";
 import { DYNAMIC_COLORS } from "../utils/chartColors";
 import { buildFilterParams, translateLabel } from "../utils/i18nHelpers";
+import type { PieSlice } from "../utils/pieSlices";
 
 const MONTH_KEYS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const DEPOSIT_COLOR = "#22c55e";
 const EXPENSE_COLOR = "#ef4444";
 const TOOLTIP_STYLE = { backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" };
 
-interface Slice {
-  name: string;
-  value: number;
-  fill: string;
-}
-
-function toSlices<T>(items: T[], getName: (item: T) => string, getValue: (item: T) => number): Slice[] {
+function toSlices<T>(items: T[], getName: (item: T) => string, getValue: (item: T) => number): PieSlice[] {
   const totals = new Map<string, number>();
   for (const item of items) totals.set(getName(item), (totals.get(getName(item)) || 0) + getValue(item));
   return Array.from(totals.entries())
     .map(([name, value], i) => ({ name, value, fill: DYNAMIC_COLORS[i % DYNAMIC_COLORS.length] }))
     .filter((slice) => slice.value > 0);
-}
-
-interface PieCardProps {
-  readonly title: string;
-  readonly slices: Slice[];
-  readonly emptyText: string;
-  readonly formatMoney: (value: number) => string;
-}
-
-function PieCard({ title, slices, emptyText, formatMoney }: PieCardProps) {
-  const total = slices.reduce((sum, slice) => sum + slice.value, 0);
-  return (
-    <Card>
-      <CardContent>
-        <Typography variant="h6" gutterBottom>{title}</Typography>
-        {slices.length > 0 ? (
-          <ResponsiveContainer width="100%" height={350}>
-            <PieChart>
-              <Pie data={slices} cx="50%" cy="50%" outerRadius={100} dataKey="value" />
-              <RechartsTooltip cursor={false} contentStyle={TOOLTIP_STYLE} formatter={(value) => formatMoney(Number(value))} />
-              <Legend
-                formatter={(name: string) => {
-                  const value = slices.find((slice) => slice.name === name)?.value || 0;
-                  return name + ": " + formatMoney(value) + " (" + ((value / total) * 100).toFixed(1) + "%)";
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        ) : (
-          <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Typography color="text.secondary">{emptyText}</Typography>
-          </Box>
-        )}
-      </CardContent>
-    </Card>
-  );
 }
 
 export default function PersonalDashboard() {
@@ -149,8 +108,8 @@ export default function PersonalDashboard() {
       </Card>
 
       <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
-        <PieCard title={t("personalDashboard.depositsBySource")} slices={depositSlices} emptyText={t("common.noData")} formatMoney={formatMoney} />
-        <PieCard title={t("dashboard.expensesByCategory")} slices={expenseSlices} emptyText={t("common.noData")} formatMoney={formatMoney} />
+        <PieCard title={t("personalDashboard.depositsBySource")} slices={depositSlices} formatValue={formatMoney} />
+        <PieCard title={t("dashboard.expensesByCategory")} slices={expenseSlices} formatValue={formatMoney} />
       </Box>
 
       <Card sx={{ mt: 2 }}>

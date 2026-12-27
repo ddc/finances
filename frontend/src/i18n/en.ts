@@ -35,6 +35,11 @@ export default {
     noValues: "No values",
     empty: "(empty)",
   },
+  pie: {
+    name: "Name",
+    value: "Value",
+    percent: "Percent",
+  },
   filters: {
     month: "Month",
     year: "Year",
@@ -122,6 +127,7 @@ export default {
       DENTAL: "Dental",
       HEALTH_PLAN: "Health Plan",
       ACCOUNTANT: "Accountant",
+      OTHER: "Other",
     },
   },
   deposits: {

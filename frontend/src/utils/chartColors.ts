@@ -1,4 +1,7 @@
-const DYNAMIC_COLORS = ["#8b5cf6", "#6366f1", "#3b82f6", "#f97316", "#f59e0b", "#ec4899", "#14b8a6"];
+const DYNAMIC_COLORS = [
+  "#56A64B", "#E0B400", "#3274D9", "#FF780A", "#E02F44",
+  "#A352CC", "#37872D", "#1F60C4", "#705DA0", "#C4162A",
+];
 
 export const CURRENCY_ORDER = ["USD", "EUR", "GBP", "CAD", "AUD"];
 

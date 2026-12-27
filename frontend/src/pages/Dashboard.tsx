@@ -6,7 +6,6 @@ import {
 import { Refresh } from "@mui/icons-material";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer,
-  PieChart, Pie,
 } from "recharts";
 import { useTranslation } from "react-i18next";
 import { getDashboard } from "../api/dashboard";
@@ -16,6 +15,7 @@ import { listTransfers } from "../api/transfers";
 import { listCurrencies } from "../api/lookups";
 import type { DashboardData, CurrencyOption, Expense, Deposit, Transfer } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
+import PieCard from "../components/PieCard";
 import { currencyColor, sortByCurrencyOrder } from "../utils/chartColors";
 import { yearOptions } from "../utils/years";
 import { useDashboardCharts } from "../hooks/useDashboardCharts";
@@ -33,21 +33,6 @@ function buildFilterParams(year: number | "", month: number | ""): Record<string
   if (year) params.year = String(year);
   if (month) params.month = String(month);
   return params;
-}
-
-interface PieItem {
-  name: string;
-  value: number;
-  symbol?: string;
-}
-
-function legendWithPct(pieItems: PieItem[], label: (item: PieItem) => string) {
-  const total = pieItems.reduce((s, d) => s + d.value, 0);
-  return (value: string) => {
-    const item = pieItems.find((d) => d.name === value);
-    if (!item) return value;
-    return label(item) + " (" + (total > 0 ? ((item.value / total) * 100).toFixed(1) : "0") + "%)";
-  };
 }
 
 export default function Dashboard() {
@@ -94,6 +79,10 @@ export default function Dashboard() {
   if (!data) return null;
 
   const filterLabel = getFilterLabel(month, year, MONTH_NAMES, t("filters.all"));
+
+  const formatNumber = (value: number) => value.toLocaleString(numberLocale, { minimumFractionDigits: 2 });
+  const formatBrl = (value: number) => "R$ " + formatNumber(value);
+  const formatForeign = (value: number, symbol: string) => symbol + " " + formatNumber(value);
 
   const pieData = [
     { name: t("dashboard.income"), value: Number(data.summary.total_income_brl), fill: PIE_COLORS[0] },
@@ -212,201 +201,47 @@ export default function Dashboard() {
       </Box>
 
       {/* Overview chart - full width */}
-      <Card sx={{ mb: 2 }}>
-        <CardContent>
-          <Typography variant="h6" gutterBottom>{t("dashboard.overview")}</Typography>
-          <ResponsiveContainer width="100%" height={300}>
-            {month ? (
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                      cy="50%"
-                      outerRadius={100}
-                      dataKey="value"
-                    />
-                    <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => `R$ ${Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })}`} />
-                    <Legend formatter={legendWithPct(pieData, ({ name, value }) => `${name}: R$ ${value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}`)} />
-                  </PieChart>
-                ) : (
-                  <AreaChart data={barData}>
-                    <defs>
-                      <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
-                      </linearGradient>
-                      <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis tickFormatter={(value) => Number(value).toLocaleString(numberLocale)} />
-                    <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                    <Legend />
-                    <Area type="monotone" dataKey={t("dashboard.income")} stroke="#22c55e" fillOpacity={1} fill="url(#colorIncome)" />
-                    <Area type="monotone" dataKey={t("dashboard.expenses")} stroke="#ef4444" fillOpacity={1} fill="url(#colorExpenses)" />
-                  </AreaChart>
-                )}
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
+      {month ? (
+        <PieCard title={t("dashboard.overview")} slices={pieData} formatValue={formatBrl} mb={2} />
+      ) : (
+        <Card sx={{ mb: 2 }}>
+          <CardContent>
+            <Typography variant="h6" gutterBottom>{t("dashboard.overview")}</Typography>
+            <ResponsiveContainer width="100%" height={300}>
+              <AreaChart data={barData}>
+                <defs>
+                  <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis tickFormatter={(value) => Number(value).toLocaleString(numberLocale)} />
+                <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
+                <Legend />
+                <Area type="monotone" dataKey={t("dashboard.income")} stroke="#22c55e" fillOpacity={1} fill="url(#colorIncome)" />
+                <Area type="monotone" dataKey={t("dashboard.expenses")} stroke="#ef4444" fillOpacity={1} fill="url(#colorExpenses)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Detail pie charts — 2x2 grid: Deposits, then Expenses, then Transfers */}
       <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2, mt: 2 }}>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>{t("dashboard.depositsForeignVsBrl")}</Typography>
-            {foreignVsBrlPie.length > 0 ? (
-              <ResponsiveContainer width="100%" height={350}>
-                <PieChart>
-                  <Pie data={foreignVsBrlPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                  />
-                  <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(foreignVsBrlPie, ({ name, value }) => name + ": " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Typography color="text.secondary">{t("common.noData")}</Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>{t("dashboard.depositsByCurrency")}</Typography>
-            {depositByCurrencyPie.length > 0 ? (
-              <ResponsiveContainer width="100%" height={350}>
-                <PieChart>
-                  <Pie data={depositByCurrencyPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                  />
-                  <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value, _name, props) => (props.payload as Record<string, string>).symbol + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(depositByCurrencyPie, ({ name, value, symbol }) => name + ": " + (symbol ?? "") + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Typography color="text.secondary">{t("common.noData")}</Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>{t("dashboard.depositsByCompany")}</Typography>
-            {depositByCompanyPie.length > 0 ? (
-              <ResponsiveContainer width="100%" height={350}>
-                <PieChart>
-                  <Pie data={depositByCompanyPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                  />
-                  <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(depositByCompanyPie, ({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Typography color="text.secondary">{t("common.noData")}</Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>{t("dashboard.depositsCompanyCurrency")}</Typography>
-            {companyCurrencyPie.length > 0 ? (
-              <ResponsiveContainer width="100%" height={350}>
-                <PieChart>
-                  <Pie data={companyCurrencyPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                  />
-                  <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value, _name, props) => (props.payload as Record<string, string>).symbol + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(companyCurrencyPie, ({ name, value, symbol }) => name + ": " + (symbol ?? "") + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Typography color="text.secondary">{t("common.noData")}</Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>{t("dashboard.brlByCurrency")}</Typography>
-            {brlByCurrencyPie.length > 0 ? (
-              <ResponsiveContainer width="100%" height={350}>
-                <PieChart>
-                  <Pie data={brlByCurrencyPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                  />
-                  <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(brlByCurrencyPie, ({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Typography color="text.secondary">{t("common.noData")}</Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>{t("dashboard.depositsCount")}</Typography>
-            {depositsCountPie.length > 0 ? (
-              <ResponsiveContainer width="100%" height={350}>
-                <PieChart>
-                  <Pie data={depositsCountPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                  />
-                  <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} />
-                  <Legend formatter={legendWithPct(depositsCountPie, ({ name, value }) => name + ": " + value)} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Typography color="text.secondary">{t("common.noData")}</Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>{t("dashboard.expensesByCategory")}</Typography>
-            {expenseByCategoryPie.length > 0 ? (
-              <ResponsiveContainer width="100%" height={350}>
-                <PieChart>
-                  <Pie data={expenseByCategoryPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                  />
-                  <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(expenseByCategoryPie, ({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Typography color="text.secondary">{t("common.noData")}</Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>{t("dashboard.transfersByBank")}</Typography>
-            {transferByBankPie.length > 0 ? (
-              <ResponsiveContainer width="100%" height={350}>
-                <PieChart>
-                  <Pie data={transferByBankPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                  />
-                  <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(transferByBankPie, ({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Typography color="text.secondary">{t("common.noData")}</Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
+        <PieCard title={t("dashboard.depositsForeignVsBrl")} slices={foreignVsBrlPie} formatValue={formatNumber} />
+        <PieCard title={t("dashboard.depositsByCurrency")} slices={depositByCurrencyPie} formatValue={formatForeign} />
+        <PieCard title={t("dashboard.depositsByCompany")} slices={depositByCompanyPie} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.depositsCompanyCurrency")} slices={companyCurrencyPie} formatValue={formatForeign} />
+        <PieCard title={t("dashboard.brlByCurrency")} slices={brlByCurrencyPie} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.depositsCount")} slices={depositsCountPie} formatValue={String} />
+        <PieCard title={t("dashboard.expensesByCategory")} slices={expenseByCategoryPie} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.transfersByBank")} slices={transferByBankPie} formatValue={formatBrl} />
       </Box>
 
       {/* Recent Activity - bottom, columns of 10 */}

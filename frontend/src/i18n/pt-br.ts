@@ -35,6 +35,11 @@ export default {
     noValues: "Nenhum valor",
     empty: "(vazio)",
   },
+  pie: {
+    name: "Nome",
+    value: "Valor",
+    percent: "Percentual",
+  },
   filters: {
     month: "Mês",
     year: "Ano",
@@ -114,7 +119,7 @@ export default {
       GAS: "Gás",
       INTERNET: "Internet",
       CONDOMINIUM: "Condomínio",
-      PROPERTY_TAX: "IPTU",
+      PROPERTY_TAX: "Imposto Predial",
       INSURANCE: "Seguro",
       TAXES: "Impostos",
       FINES: "Multas",
@@ -122,6 +127,7 @@ export default {
       DENTAL: "Dentista",
       HEALTH_PLAN: "Plano de Saúde",
       ACCOUNTANT: "Contador",
+      OTHER: "Outros",
     },
   },
   deposits: {

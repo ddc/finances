@@ -5,7 +5,6 @@ import {
   Card, CardContent,
 } from "@mui/material";
 import { Add, Edit, Delete, Description, Receipt, AccountBalance } from "@mui/icons-material";
-import { PieChart, Pie, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
 import { useTranslation } from "react-i18next";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
@@ -19,11 +18,11 @@ import DataGridExport from "../components/DataGridExport";
 import { MonthFilter, YearFilter } from "../components/PageFilters";
 import DeleteDialog from "../components/DeleteDialog";
 import PageHeader from "../components/PageHeader";
+import PieCard from "../components/PieCard";
 import type { Expense, ExpenseCategory, ExpenseSubCategory, Scope } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
+import { DYNAMIC_COLORS } from "../utils/chartColors";
 import { sortOptionsOtherLast, translateDefaultLabel } from "../utils/i18nHelpers";
-
-const DYNAMIC_COLORS = ["#8b5cf6", "#6366f1", "#3b82f6", "#f97316", "#f59e0b", "#ec4899", "#14b8a6"];
 
 const today = () => new Date().toISOString().split("T")[0];
 const EMPTY_FORM = () => ({ expense_date: today(), category: "" as string, sub_category: "" as string, description: "", amount: "" });
@@ -233,29 +232,7 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
         </Box>
       </Box>
 
-        <Card sx={{ mb: 2 }}>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>{t("dashboard.expensesByCategory")}</Typography>
-            {pieData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={350}>
-                <PieChart>
-                  <Pie data={pieData} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                  />
-                  <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={(value, entry) => {
-                    const total = pieData.reduce((s, d) => s + d.value, 0);
-                    const pct = total > 0 ? ((Number((entry.payload as Record<string, unknown>)?.value) / total) * 100).toFixed(1) : "0";
-                    return value + ": R$ " + formatNumber(Number((entry.payload as Record<string, unknown>)?.value)) + " (" + pct + "%)";
-                  }} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Typography color="text.secondary">{t("common.noData")}</Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
+      <PieCard title={t("dashboard.expensesByCategory")} slices={pieData} formatValue={(value) => "R$ " + formatNumber(value)} mb={2} />
 
       <StyledDataGrid
         rows={rows}
