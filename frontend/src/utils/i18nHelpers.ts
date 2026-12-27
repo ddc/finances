@@ -6,6 +6,10 @@ export function translateLabel(t: TranslateFn, prefix: string, code: string, fal
   return translated === key ? fallback : translated;
 }
 
+export function translateDefaultLabel(t: TranslateFn, tEnglish: TranslateFn, prefix: string, code: string, label: string): string {
+  return tEnglish(prefix + code) === label ? t(prefix + code) : label;
+}
+
 export function buildFilterParams(filters: Record<string, string>): Record<string, string> {
   const params: Record<string, string> = {};
   for (const [k, v] of Object.entries(filters)) {

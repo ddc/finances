@@ -133,13 +133,11 @@ function PieCard({ title, data, numberLocale, emptyLabel, label, tooltipFormatte
         {data.length > 0 ? (
           <ResponsiveContainer width="100%" height={350}>
             <PieChart>
-              <Pie data={data} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                label={({ name, value, ...rest }) => label({ name: String(name), value: Number(value), symbol: (rest as unknown as Record<string, string>).symbol })}
-              />
+              <Pie data={data} cx="50%" cy="50%" outerRadius={100} dataKey="value" />
               <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value, _name, props) => fmt(Number(value), (props.payload as unknown as Record<string, string>)?.symbol ?? "")} />
-              <Legend formatter={(value, entry) => {
-                const pct = total > 0 ? ((Number((entry.payload as Record<string, unknown>)?.value) / total) * 100).toFixed(1) : "0";
-                return value + " (" + pct + "%)";
+              <Legend formatter={(value: string) => {
+                const item = data.find((d) => d.name === value);
+                return item ? label(item) + " (" + ((item.value / total) * 100).toFixed(1) + "%)" : value;
               }} />
             </PieChart>
           </ResponsiveContainer>
@@ -304,7 +302,7 @@ export default function Deposits() {
     { field: "period_end", headerName: t("deposits.periodEnd"), flex: 0.9 },
     { field: "company_label", headerName: t("deposits.company"), flex: 1, valueGetter: (_value, row: Deposit) => companyName(row.company_code, row.company_label) },
     { field: "invoice_number", headerName: t("deposits.invoiceNumber"), flex: 0.8 },
-    { field: "currency_code", headerName: t("deposits.currency"), flex: 0.6 },
+    { field: "currency_code", headerName: t("deposits.currency"), flex: 0.6, minWidth: 110 },
     { field: "exchange_rate", headerName: t("deposits.exchangeRate"), flex: 1, type: "number", valueFormatter: (value: number) => formatOptional(value, numberLocale, 4) },
     { field: "exchange_rate_effective", headerName: t("deposits.exchangeRateEffectiveShort"), flex: 1.1, type: "number", valueFormatter: (value: number) => formatOptional(value, numberLocale, 4) },
     { field: "financial_operation_tax", headerName: t("deposits.financialOperationTaxShort"), flex: 1, type: "number", valueFormatter: (value: number) => formatOptional(value, numberLocale, 2) },
@@ -325,7 +323,6 @@ export default function Deposits() {
           size="small"
           title={extraColsVisible ? t("deposits.hideExtraColumns") : t("deposits.showExtraColumns")}
           onClick={() => setExtraColsVisible((v) => !v)}
-          sx={{ color: "#fff" }}
         >
           {extraColsVisible ? <Remove fontSize="small" /> : <Add fontSize="small" />}
         </IconButton>
@@ -335,7 +332,7 @@ export default function Deposits() {
     {
       field: "actions",
       headerName: t("common.actions"),
-      width: isAdmin ? 160 : 110,
+      width: isAdmin ? 210 : 145,
       sortable: false,
       filterable: false,
       renderCell: renderActions,
@@ -431,7 +428,7 @@ export default function Deposits() {
         columns={columns}
         getRowId={(row) => row.id}
         autoHeight
-        initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
+        initialState={{ pagination: { paginationModel: { pageSize: 100 } } }}
         columnVisibilityModel={columnVisibilityModel}
       />
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { translateLabel, buildFilterParams, sortOptionsOtherLast } from "../../src/utils/i18nHelpers";
+import { translateLabel, translateDefaultLabel, buildFilterParams, sortOptionsOtherLast } from "../../src/utils/i18nHelpers";
 
 describe("translateLabel", () => {
   it("returns translation when key resolves", () => {
@@ -10,6 +10,26 @@ describe("translateLabel", () => {
   it("returns fallback when key is identity", () => {
     const t = (key: string) => key;
     expect(translateLabel(t, "deposits.companies.", "UNKNOWN", "Unknown Co")).toBe("Unknown Co");
+  });
+});
+
+describe("translateDefaultLabel", () => {
+  const prefix = "expenses.subCategories.";
+  const from = (labels: Record<string, string>) => (key: string) => labels[key.replace(prefix, "")] ?? key;
+  const english = from({ WATER: "Water", RENT: "Rent" });
+  const portuguese = from({ WATER: "Água", RENT: "Aluguel" });
+
+  it("translates a label that is still the default", () => {
+    expect(translateDefaultLabel(portuguese, english, prefix, "WATER", "Water")).toBe("Água");
+  });
+
+  it("keeps a customized label", () => {
+    expect(translateDefaultLabel(portuguese, english, prefix, "RENT", "Head Office")).toBe("Head Office");
+  });
+
+  it("keeps the label of an unknown or empty code", () => {
+    expect(translateDefaultLabel(portuguese, english, prefix, "TFE", "TFE")).toBe("TFE");
+    expect(translateDefaultLabel(portuguese, english, prefix, "", "")).toBe("");
   });
 });
 
