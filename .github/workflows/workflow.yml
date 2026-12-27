@@ -193,6 +193,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [backend-lint, frontend-lint]
     timeout-minutes: 15
+    env:
+      FRONTEND_PORT: 8443
     steps:
       - uses: actions/checkout@v7
 
@@ -216,8 +218,8 @@ jobs:
 
       - name: Check frontend and backend
         run: |
-          curl -fsSk --retry 3 https://localhost/ | grep -q '<div id="root">'
-          curl -fsSk --retry 3 https://localhost/admin/login/ | grep -q csrfmiddlewaretoken
+          curl -fsSk --retry 3 "https://localhost:${FRONTEND_PORT}/" | grep -q '<div id="root">'
+          curl -fsSk --retry 3 "https://localhost:${FRONTEND_PORT}/admin/login/" | grep -q csrfmiddlewaretoken
 
       - name: Show logs
         if: failure()
