@@ -5,7 +5,6 @@ import {
   Card, CardContent,
 } from "@mui/material";
 import { Add, Edit, Delete, Description, Receipt, Remove, AccountBalance, SwapHoriz } from "@mui/icons-material";
-import { PieChart, Pie, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
 import { useTranslation } from "react-i18next";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
@@ -19,6 +18,7 @@ import DataGridExport from "../components/DataGridExport";
 import { MonthFilter, YearFilter } from "../components/PageFilters";
 import DeleteDialog from "../components/DeleteDialog";
 import PageHeader from "../components/PageHeader";
+import PieCard from "../components/PieCard";
 import type { Deposit, CurrencyOption, CompanyOption } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
 import { currencyColor, DYNAMIC_COLORS, sortByCurrencyOrder } from "../utils/chartColors";
@@ -111,45 +111,6 @@ const TOGGLEABLE_COLUMNS = [
   "operation_cost",
   "financial_operation_tax",
 ];
-
-type PieDatum = { name: string; value: number; fill: string; symbol?: string };
-
-type PieCardProps = Readonly<{
-  title: string;
-  data: PieDatum[];
-  numberLocale: string;
-  emptyLabel: string;
-  label: (p: { name: string; value: number; symbol?: string }) => string;
-  tooltipFormatter?: (value: number, symbol: string) => string;
-}>;
-
-function PieCard({ title, data, numberLocale, emptyLabel, label, tooltipFormatter }: PieCardProps) {
-  const total = data.reduce((s, d) => s + d.value, 0);
-  const fmt = tooltipFormatter ?? ((v) => Number(v).toLocaleString(numberLocale, { minimumFractionDigits: 2 }));
-  return (
-    <Card>
-      <CardContent>
-        <Typography variant="h6" gutterBottom>{title}</Typography>
-        {data.length > 0 ? (
-          <ResponsiveContainer width="100%" height={350}>
-            <PieChart>
-              <Pie data={data} cx="50%" cy="50%" outerRadius={100} dataKey="value" />
-              <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value, _name, props) => fmt(Number(value), (props.payload as unknown as Record<string, string>)?.symbol ?? "")} />
-              <Legend formatter={(value: string) => {
-                const item = data.find((d) => d.name === value);
-                return item ? label(item) + " (" + ((item.value / total) * 100).toFixed(1) + "%)" : value;
-              }} />
-            </PieChart>
-          </ResponsiveContainer>
-        ) : (
-          <Box sx={{ height: 350, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Typography color="text.secondary">{emptyLabel}</Typography>
-          </Box>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
 
 function buildAggregates(
   rows: Deposit[],
@@ -344,6 +305,8 @@ export default function Deposits() {
     {},
   );
 
+  const formatBrl = (value: number) => "R$ " + formatNumber(value);
+  const formatForeign = (value: number, symbol: string) => symbol + " " + formatNumber(value);
   const { totalBrl, currencyTotals, overviewPieData, companyTotalsBrl, companyCurrencyPie, brlByCurrencyPie, depositsCountPie } =
     buildAggregates(rows, currencies, companies, companyName, t("deposits.foreignCurrency"));
 
@@ -386,41 +349,12 @@ export default function Deposits() {
 
       {/* Pie charts — 2x2 grid */}
       <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2, mb: 2 }}>
-        <PieCard
-          title={t("dashboard.depositsForeignVsBrl")} data={overviewPieData}
-          numberLocale={numberLocale} emptyLabel={t("common.noData")}
-          label={({ name, value }) => name + ": " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
-        />
-        <PieCard
-          title={t("dashboard.depositsByCurrency")} data={currencyTotals}
-          numberLocale={numberLocale} emptyLabel={t("common.noData")}
-          label={({ name, value, symbol }) => name + ": " + (symbol ?? "") + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
-          tooltipFormatter={(v, symbol) => (symbol ?? "") + " " + v.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
-        />
-        <PieCard
-          title={t("dashboard.depositsByCompany")} data={companyTotalsBrl}
-          numberLocale={numberLocale} emptyLabel={t("common.noData")}
-          label={({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
-          tooltipFormatter={(v) => "R$ " + v.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
-        />
-        <PieCard
-          title={t("dashboard.depositsCompanyCurrency")} data={companyCurrencyPie}
-          numberLocale={numberLocale} emptyLabel={t("common.noData")}
-          label={({ name, value, symbol }) => name + ": " + (symbol ?? "") + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
-          tooltipFormatter={(v, symbol) => (symbol ?? "") + " " + v.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
-        />
-        <PieCard
-          title={t("dashboard.brlByCurrency")} data={brlByCurrencyPie}
-          numberLocale={numberLocale} emptyLabel={t("common.noData")}
-          label={({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
-          tooltipFormatter={(v) => "R$ " + v.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
-        />
-        <PieCard
-          title={t("dashboard.depositsCount")} data={depositsCountPie}
-          numberLocale={numberLocale} emptyLabel={t("common.noData")}
-          label={({ name, value }) => name + ": " + value}
-          tooltipFormatter={String}
-        />
+        <PieCard title={t("dashboard.depositsForeignVsBrl")} slices={overviewPieData} formatValue={formatNumber} />
+        <PieCard title={t("dashboard.depositsByCurrency")} slices={currencyTotals} formatValue={formatForeign} />
+        <PieCard title={t("dashboard.depositsByCompany")} slices={companyTotalsBrl} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.depositsCompanyCurrency")} slices={companyCurrencyPie} formatValue={formatForeign} />
+        <PieCard title={t("dashboard.brlByCurrency")} slices={brlByCurrencyPie} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.depositsCount")} slices={depositsCountPie} formatValue={String} />
       </Box>
 
       <StyledDataGrid
