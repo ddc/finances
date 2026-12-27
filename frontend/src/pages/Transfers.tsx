@@ -215,13 +215,12 @@ export default function Transfers() {
                   cy="50%"
                   outerRadius={100}
                   dataKey="value"
-                  label={({ name, value }) => `${name}: R$ ${value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}`}
                 />
                 <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
                 <Legend formatter={(value, entry) => {
                   const total = bankTotals.reduce((s, d) => s + d.value, 0);
                   const pct = total > 0 ? ((Number((entry.payload as Record<string, unknown>)?.value) / total) * 100).toFixed(1) : "0";
-                  return value + " (" + pct + "%)";
+                  return value + ": R$ " + formatNumber(Number((entry.payload as Record<string, unknown>)?.value)) + " (" + pct + "%)";
                 }} />
               </PieChart>
             </ResponsiveContainer>
@@ -234,7 +233,7 @@ export default function Transfers() {
         columns={columns}
         getRowId={(row) => row.id}
         autoHeight
-        initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
+        initialState={{ pagination: { paginationModel: { pageSize: 100 } } }}
       />
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>

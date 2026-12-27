@@ -129,7 +129,7 @@ export default function NfeSamples() {
         columns={columns}
         getRowId={(row) => row.id}
         autoHeight
-        initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
+        initialState={{ pagination: { paginationModel: { pageSize: 100 } } }}
         onCellDoubleClick={handleCellDoubleClick}
       />
 

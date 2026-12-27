@@ -35,11 +35,18 @@ function buildFilterParams(year: number | "", month: number | ""): Record<string
   return params;
 }
 
-function legendWithPct(pieItems: Array<{ name: string; value: number }>) {
+interface PieItem {
+  name: string;
+  value: number;
+  symbol?: string;
+}
+
+function legendWithPct(pieItems: PieItem[], label: (item: PieItem) => string) {
   const total = pieItems.reduce((s, d) => s + d.value, 0);
-  return (value: string, entry: { payload?: unknown }) => {
-    const pct = total > 0 ? ((Number((entry.payload as Record<string, unknown>)?.value) / total) * 100).toFixed(1) : "0";
-    return value + " (" + pct + "%)";
+  return (value: string) => {
+    const item = pieItems.find((d) => d.name === value);
+    if (!item) return value;
+    return label(item) + " (" + (total > 0 ? ((item.value / total) * 100).toFixed(1) : "0") + "%)";
   };
 }
 
@@ -217,10 +224,9 @@ export default function Dashboard() {
                       cy="50%"
                       outerRadius={100}
                       dataKey="value"
-                      label={({ name, value }) => `${name}: R$ ${value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}`}
                     />
                     <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => `R$ ${Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })}`} />
-                    <Legend formatter={legendWithPct(pieData)} />
+                    <Legend formatter={legendWithPct(pieData, ({ name, value }) => `${name}: R$ ${value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}`)} />
                   </PieChart>
                 ) : (
                   <AreaChart data={barData}>
@@ -256,10 +262,9 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height={350}>
                 <PieChart>
                   <Pie data={foreignVsBrlPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                    label={({ name, value }) => name + ": " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
                   />
                   <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(foreignVsBrlPie)} />
+                  <Legend formatter={legendWithPct(foreignVsBrlPie, ({ name, value }) => name + ": " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -276,10 +281,9 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height={350}>
                 <PieChart>
                   <Pie data={depositByCurrencyPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                    label={({ name, value, ...rest }) => name + ": " + (rest as unknown as Record<string, string>).symbol + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
                   />
                   <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value, _name, props) => (props.payload as Record<string, string>).symbol + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(depositByCurrencyPie)} />
+                  <Legend formatter={legendWithPct(depositByCurrencyPie, ({ name, value, symbol }) => name + ": " + (symbol ?? "") + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -296,10 +300,9 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height={350}>
                 <PieChart>
                   <Pie data={depositByCompanyPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                    label={({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
                   />
                   <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(depositByCompanyPie)} />
+                  <Legend formatter={legendWithPct(depositByCompanyPie, ({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -316,10 +319,9 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height={350}>
                 <PieChart>
                   <Pie data={companyCurrencyPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                    label={({ name, value, ...rest }) => name + ": " + (rest as unknown as Record<string, string>).symbol + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
                   />
                   <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value, _name, props) => (props.payload as Record<string, string>).symbol + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(companyCurrencyPie)} />
+                  <Legend formatter={legendWithPct(companyCurrencyPie, ({ name, value, symbol }) => name + ": " + (symbol ?? "") + " " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -336,10 +338,9 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height={350}>
                 <PieChart>
                   <Pie data={brlByCurrencyPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                    label={({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
                   />
                   <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(brlByCurrencyPie)} />
+                  <Legend formatter={legendWithPct(brlByCurrencyPie, ({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -356,10 +357,9 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height={350}>
                 <PieChart>
                   <Pie data={depositsCountPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                    label={({ name, value }) => name + ": " + value}
                   />
                   <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} />
-                  <Legend formatter={legendWithPct(depositsCountPie)} />
+                  <Legend formatter={legendWithPct(depositsCountPie, ({ name, value }) => name + ": " + value)} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -376,10 +376,9 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height={350}>
                 <PieChart>
                   <Pie data={expenseByCategoryPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                    label={({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
                   />
                   <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(expenseByCategoryPie)} />
+                  <Legend formatter={legendWithPct(expenseByCategoryPie, ({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -396,10 +395,9 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height={350}>
                 <PieChart>
                   <Pie data={transferByBankPie} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                    label={({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}
                   />
                   <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
-                  <Legend formatter={legendWithPct(transferByBankPie)} />
+                  <Legend formatter={legendWithPct(transferByBankPie, ({ name, value }) => name + ": R$ " + value.toLocaleString(numberLocale, { minimumFractionDigits: 2 }))} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (

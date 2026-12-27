@@ -21,7 +21,7 @@ import DeleteDialog from "../components/DeleteDialog";
 import PageHeader from "../components/PageHeader";
 import type { Expense, ExpenseCategory, ExpenseSubCategory, Scope } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
-import { sortOptionsOtherLast } from "../utils/i18nHelpers";
+import { sortOptionsOtherLast, translateDefaultLabel } from "../utils/i18nHelpers";
 
 const DYNAMIC_COLORS = ["#8b5cf6", "#6366f1", "#3b82f6", "#f97316", "#f59e0b", "#ec4899", "#14b8a6"];
 
@@ -128,13 +128,16 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
   };
 
   const translateCategory = (row: Expense) => categoryName(row.category_code, row.category_label);
-  const translateSubCategory = (row: Expense) => row.sub_category_label ?? "";
+  const tEnglish = i18n.getFixedT("en");
+  const subCategoryName = (code: string, label: string) =>
+    translateDefaultLabel(t, tEnglish, "expenses.subCategories.", code, label);
+  const translateSubCategory = (row: Expense) => subCategoryName(row.sub_category_code ?? "", row.sub_category_label ?? "");
 
   const columns: GridColDef[] = [
     { field: "expense_date", headerName: t("expenses.date"), flex: 1 },
     { field: "category_label", headerName: t("expenses.category"), flex: 1, valueGetter: (_value, row: Expense) => translateCategory(row) },
-    { field: "sub_category_label", headerName: t("expenses.subCategory"), flex: 2, valueGetter: (_value, row: Expense) => translateSubCategory(row) },
-    { field: "description", headerName: t("expenses.description"), flex: 1 },
+    { field: "sub_category_label", headerName: t("expenses.subCategory"), flex: 1, valueGetter: (_value, row: Expense) => translateSubCategory(row) },
+    { field: "description", headerName: t("expenses.description"), flex: 2 },
     { field: "amount", headerName: t("expenses.amount"), flex: 1, type: "number", valueFormatter: (value: number) => formatNumber(Number(value)) },
     {
       field: "actions",
@@ -237,13 +240,12 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
               <ResponsiveContainer width="100%" height={350}>
                 <PieChart>
                   <Pie data={pieData} cx="50%" cy="50%" outerRadius={100} dataKey="value"
-                    label={({ name, value }) => `${name}: R$ ${value.toLocaleString(numberLocale, { minimumFractionDigits: 2 })}`}
                   />
                   <RechartsTooltip cursor={false} contentStyle={{ backgroundColor: "rgba(55,65,81,0.95)", border: "none", borderRadius: 8, color: "#fff" }} formatter={(value) => "R$ " + Number(value).toLocaleString(numberLocale, { minimumFractionDigits: 2 })} />
                   <Legend formatter={(value, entry) => {
                     const total = pieData.reduce((s, d) => s + d.value, 0);
                     const pct = total > 0 ? ((Number((entry.payload as Record<string, unknown>)?.value) / total) * 100).toFixed(1) : "0";
-                    return value + " (" + pct + "%)";
+                    return value + ": R$ " + formatNumber(Number((entry.payload as Record<string, unknown>)?.value)) + " (" + pct + "%)";
                   }} />
                 </PieChart>
               </ResponsiveContainer>
@@ -260,7 +262,7 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
         columns={columns}
         getRowId={(row) => row.id}
         autoHeight
-        initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
+        initialState={{ pagination: { paginationModel: { pageSize: 100 } } }}
       />
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
@@ -289,8 +291,8 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
                 onChange={(e) => setForm({ ...form, sub_category: e.target.value })}
               >
                 <MenuItem value="">{t("filters.all")}</MenuItem>
-                {sortOptionsOtherLast(availableSubCategories, (s) => s.code, (s) => s.label).map((s) => (
-                  <MenuItem key={s.id} value={s.id}>{s.label}</MenuItem>
+                {sortOptionsOtherLast(availableSubCategories, (s) => s.code, (s) => subCategoryName(s.code, s.label)).map((s) => (
+                  <MenuItem key={s.id} value={s.id}>{subCategoryName(s.code, s.label)}</MenuItem>
                 ))}
               </Select>
             </FormControl>
