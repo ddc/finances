@@ -2,10 +2,38 @@
 name = "finances"
 version = "2.0.5"
 description = "Personal finance management app"
-license = { text = "MIT" }
-readme = "README.md"
+urls.Repository = "https://github.com/ddc/finances"
+urls.Homepage = "https://ddc.github.io/finances"
+license = "MIT"
+readme = "../README.md"
 authors = [
   { name = "Daniel Costa", email = "daniel@ddcsoftwares.com" },
+]
+maintainers = [
+  { name = "Daniel Costa" },
+]
+keywords = [
+  "finances", "personal-finance", "expense-tracker",
+  "accounting", "invoices", "dashboard",
+  "currency-conversion", "exchange-rates", "ptax", "nfe", "brazil",
+  "django", "django-rest-framework", "rest-api", "postgresql",
+]
+classifiers = [
+  "Private :: Do Not Upload",
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Web Environment",
+  "Framework :: Django",
+  "Framework :: Django :: 6.1",
+  "Intended Audience :: End Users/Desktop",
+  "Natural Language :: English",
+  "Natural Language :: Portuguese (Brazilian)",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Internet :: WWW/HTTP :: WSGI :: Application",
+  "Topic :: Office/Business :: Financial",
+  "Topic :: Office/Business :: Financial :: Accounting",
 ]
 requires-python = ">=3.15"
 dependencies = [
