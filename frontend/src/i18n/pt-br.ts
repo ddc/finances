@@ -38,7 +38,7 @@ export default {
   pie: {
     name: "Nome",
     value: "Valor",
-    percent: "Percentual",
+    percent: "Porcentagem",
   },
   filters: {
     month: "Mês",

@@ -14,7 +14,8 @@ interface PieCardProps {
 }
 
 export default function PieCard({ title, slices, formatValue, mb = 0 }: PieCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const numberLocale = i18n.language === "pt-BR" ? "pt-BR" : "en-US";
   const theme = useTheme();
   const [selected, setSelected] = useState<string[]>([]);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -23,7 +24,7 @@ export default function PieCard({ title, slices, formatValue, mb = 0 }: PieCardP
   const visible = visibleSlices(slices, selected);
   const visibleNames = new Set(visible.map((slice) => slice.name));
   const total = visible.reduce((sum, slice) => sum + slice.value, 0);
-  const percent = (value: number) => ((value / total) * 100).toFixed(1) + "%";
+  const percent = (value: number) => ((value / total) * 100).toLocaleString(numberLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
   const pieData = sortSlices(visible, { key: "value", descending: true }).map((slice) => ({
     ...slice,
     fillOpacity: hovered && hovered !== slice.name ? 0.3 : 1,
