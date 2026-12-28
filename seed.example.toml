@@ -18,6 +18,7 @@ OTHER = "Other"
 label = "Office"
 [categories.OFFICE.sub]
 RENT = "Rent"
+PARKING = "Parking"
 
 [categories.ACCOUNTING]
 label = "Accounting"
@@ -33,6 +34,9 @@ SALES_TAX = "Sales Tax"
 FICA = "FICA"
 FUTA = "FUTA"
 SUTA = "SUTA"
+
+[categories.HEALTHCARE_PLAN]
+label = "Healthcare Plan"
 
 [categories.HEALTH_INSURANCE]
 label = "Health Insurance"
@@ -63,6 +67,7 @@ WATER = "Water"
 GAS = "Gas"
 INTERNET = "Internet"
 CONDOMINIUM = "Condominium"
+PROPERTY_TAX = "Property Tax"
 TAXES = "Taxes"
 
 [personal_categories.CAR]
@@ -71,6 +76,7 @@ label = "Car"
 INSURANCE = "Insurance"
 TAXES = "Taxes"
 FINES = "Fines"
+PARKING = "Parking"
 
 [personal_categories.HEALTH]
 label = "Health"
