@@ -172,7 +172,8 @@ finances TO finances;
 
 ```bash
 cp .env.example .env
-# Edit .env with your values
+cp seed.example.toml seed.toml
+# Edit .env and seed.toml with your values
 ```
 
 Generate a secret key:
@@ -214,16 +215,28 @@ docker compose exec backend /app/.venv/bin/python manage.py seed_data
 This creates (if not already existing):
 
 - **Admin user** — credentials from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`
-- **Expense categories** — from `SEED_CATEGORIES` in `.env`
-- **Expense sub-categories** — from `SEED_SUB_CATEGORIES` in `.env`, as `CATEGORY:CODE:Label`
-- **Personal expense categories and sub-categories** — from `SEED_PERSONAL_CATEGORIES` and
-  `SEED_PERSONAL_SUB_CATEGORIES` in `.env`, in the same formats. The Personal section is hidden while no personal
-  category exists
-- **Personal deposit sources** — from `SEED_PERSONAL_DEPOSIT_SOURCES` in `.env`. Company transfers are listed as personal
-  deposits automatically
-- **Currencies** — from `SEED_CURRENCIES` in `.env`
-- **Companies** — from `SEED_COMPANIES` in `.env`
-- **Banks** — from `SEED_BANKS` in `.env`
+- **Lookup data** — from `seed.toml`:
+
+| Section                      | Content                                                                     |
+|------------------------------|-----------------------------------------------------------------------------|
+| `[currencies]`               | `CODE = { label = "Name", symbol = "$" }`                                   |
+| `[banks]`                    | `CODE = "Name"`                                                             |
+| `[companies]`                | `CODE = "Name"`                                                             |
+| `[categories.CODE]`          | Expense category `label`, with its sub-categories in `[categories.CODE.sub]` |
+| `[personal_categories.CODE]` | Same format. The Personal section is hidden while no personal category exists |
+| `[personal_deposit_sources]` | `CODE = "Name"`. Company transfers are listed as personal deposits automatically |
+
+To add a sub-category, add a line under its category:
+
+```toml
+[personal_categories.CAR]
+label = "Car"
+[personal_categories.CAR.sub]
+INSURANCE = "Insurance"
+FINES = "Fines"
+```
+
+Restart the backend to apply changes to `seed.toml`. Existing rows are never changed or deleted.
 
 Or create a user manually:
 

@@ -13,22 +13,6 @@ class AppSettings(BaseSettings):
     # Frontend App Port
     FRONTEND_PORT: int = Field(default=443)
 
-    # Seed data (comma-separated)
-    SEED_CURRENCIES: str = Field(
-        default="USD:US Dollar:$,EUR:Euro:\u20ac,GBP:British Pound:\u00a3,CAD:Canadian Dollar:C$,AUD:Australian Dollar:A$"
-    )
-    SEED_CATEGORIES: str = Field(
-        default="OFFICE:Office,ACCOUNTING:Accounting,TAXES:Taxes,HEALTHCARE_PLAN:Healthcare Plan,OTHER:Other"
-    )
-    SEED_SUB_CATEGORIES: str = Field(
-        default="OFFICE:RENT:Rent,ACCOUNTING:ACCOUNTANT:Accountant,TAXES:TFE:TFE,HEALTHCARE_PLAN:MEDICAL:Medical,HEALTHCARE_PLAN:DENTAL:Dental"
-    )
-    SEED_PERSONAL_CATEGORIES: str = Field(default="")
-    SEED_PERSONAL_SUB_CATEGORIES: str = Field(default="")
-    SEED_PERSONAL_DEPOSIT_SOURCES: str = Field(default="")
-    SEED_BANKS: str = Field(default="BANK_OF_AMERICA:Bank of America")
-    SEED_COMPANIES: str = Field(default="OTHER:Other")
-
     # Database
     POSTGRES_HOST: str = Field(default="localhost")
     POSTGRES_PORT: int = Field(default=5432)

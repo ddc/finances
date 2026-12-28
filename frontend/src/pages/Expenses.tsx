@@ -128,9 +128,9 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
   };
 
   const translateCategory = (row: Expense) => categoryName(row.category_code, row.category_label);
-  const tEnglish = i18n.getFixedT("en");
+  const languages = ["en", "pt-BR"].map((language) => i18n.getFixedT(language));
   const subCategoryName = (code: string, label: string) =>
-    translateDefaultLabel(t, tEnglish, "expenses.subCategories.", code, label);
+    translateDefaultLabel(t, languages, "expenses.subCategories.", code, label);
   const translateSubCategory = (row: Expense) => subCategoryName(row.sub_category_code ?? "", row.sub_category_label ?? "");
 
   const columns: GridColDef[] = [

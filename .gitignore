@@ -125,6 +125,7 @@ celerybeat.pid
 .env
 .env.prod
 .env.dev
+seed.toml
 .venv*
 env*/
 venv*/

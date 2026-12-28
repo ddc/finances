@@ -17,8 +17,8 @@ export function companyNames(t: TranslateFn, companies: CompanyOption[], ids: st
   return names.length === ids.length ? names.join(" + ") : fallback;
 }
 
-export function translateDefaultLabel(t: TranslateFn, tEnglish: TranslateFn, prefix: string, code: string, label: string): string {
-  return tEnglish(prefix + code) === label ? t(prefix + code) : label;
+export function translateDefaultLabel(t: TranslateFn, languages: TranslateFn[], prefix: string, code: string, label: string): string {
+  return languages.some((language) => language(prefix + code) === label) ? t(prefix + code) : label;
 }
 
 export function buildFilterParams(filters: Record<string, string>): Record<string, string> {

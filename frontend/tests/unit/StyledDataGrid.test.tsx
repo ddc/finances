@@ -62,6 +62,19 @@ describe("StyledDataGrid", () => {
     expect(places()).toEqual(["Alpha"]);
   });
 
+  it.each(["agua", "Água", "ÁGUA"])("ignores accents when searching for %s", (query) => {
+    render(
+      <div style={{ width: 800 }}>
+        <StyledDataGrid rows={[{ id: 1, place: "Água" }, { id: 2, place: "Agua 2" }, { id: 3, place: "Gás" }]} columns={[COLUMNS[0]]} disableVirtualization />
+      </div>,
+    );
+    const popover = openFilter("Place");
+    fireEvent.change(popover.getByRole("textbox", { name: "Search" }), { target: { value: query } });
+    expect(popover.getByLabelText("Água")).toBeInTheDocument();
+    expect(popover.getByLabelText("Agua 2")).toBeInTheDocument();
+    expect(popover.queryByLabelText("Gás")).not.toBeInTheDocument();
+  });
+
   it("opens the filter without sorting, and sorts from the header", () => {
     renderGrid();
     fireEvent.click(openFilter("Amount").getByText("Cancel"));

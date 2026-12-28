@@ -18,18 +18,25 @@ describe("translateDefaultLabel", () => {
   const from = (labels: Record<string, string>) => (key: string) => labels[key.replace(prefix, "")] ?? key;
   const english = from({ WATER: "Water", RENT: "Rent" });
   const portuguese = from({ WATER: "Água", RENT: "Aluguel" });
+  const languages = [english, portuguese];
 
   it("translates a label that is still the default", () => {
-    expect(translateDefaultLabel(portuguese, english, prefix, "WATER", "Water")).toBe("Água");
+    expect(translateDefaultLabel(portuguese, languages, prefix, "WATER", "Water")).toBe("Água");
+  });
+
+  it("translates a default label written in Portuguese", () => {
+    expect(translateDefaultLabel(english, languages, prefix, "WATER", "Água")).toBe("Water");
+    expect(translateDefaultLabel(portuguese, languages, prefix, "WATER", "Água")).toBe("Água");
   });
 
   it("keeps a customized label", () => {
-    expect(translateDefaultLabel(portuguese, english, prefix, "RENT", "Head Office")).toBe("Head Office");
+    expect(translateDefaultLabel(english, languages, prefix, "RENT", "Head Office")).toBe("Head Office");
+    expect(translateDefaultLabel(portuguese, languages, prefix, "RENT", "Head Office")).toBe("Head Office");
   });
 
   it("keeps the label of an unknown or empty code", () => {
-    expect(translateDefaultLabel(portuguese, english, prefix, "TFE", "TFE")).toBe("TFE");
-    expect(translateDefaultLabel(portuguese, english, prefix, "", "")).toBe("");
+    expect(translateDefaultLabel(portuguese, languages, prefix, "TFE", "TFE")).toBe("TFE");
+    expect(translateDefaultLabel(portuguese, languages, prefix, "", "")).toBe("");
   });
 });
 

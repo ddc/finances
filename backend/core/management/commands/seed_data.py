@@ -1,3 +1,4 @@
+from core.constants.seed_settings import load_seed_data
 from core.models import (
     Bank,
     Company,
@@ -10,7 +11,7 @@ from core.models import (
 )
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 
 class Command(BaseCommand):
@@ -36,64 +37,45 @@ class Command(BaseCommand):
         else:
             self._log("Admin user already exists", "warning")
 
-    def _seed_labels(self, raw, model, name):
-        for entry in raw.split(","):
-            parts = entry.strip().split(":")
-            if len(parts) >= 2:
-                _, created = model.objects.get_or_create(code=parts[0], defaults={"label": parts[1]})
-                if created:
-                    self._log("  Created " + name + ": " + parts[0])
+    def _seed_labels(self, entries, model, name):
+        for code, label in entries.items():
+            _, created = model.objects.get_or_create(code=code, defaults={"label": label})
+            if created:
+                self._log("  Created " + name + ": " + code)
 
-    def _seed_sub_categories(self, raw, category_model, sub_category_model):
-        for entry in raw.split(","):
-            parts = entry.strip().split(":")
-            if len(parts) >= 3:
-                parent = category_model.objects.filter(code=parts[0]).first()
-                if parent is None:
-                    self._log("  Skipped sub-category (unknown parent): " + parts[0], "warning")
-                    continue
+    def _seed_categories(self, categories, category_model, sub_category_model, name):
+        for code, category in categories.items():
+            parent, created = category_model.objects.get_or_create(code=code, defaults={"label": category.label})
+            if created:
+                self._log("  Created " + name + ": " + code)
+            for sub_code, label in category.sub.items():
                 _, created = sub_category_model.objects.get_or_create(
-                    parent=parent, code=parts[1], defaults={"label": parts[2]}
+                    parent=parent, code=sub_code, defaults={"label": label}
                 )
                 if created:
-                    self._log("  Created sub-category: " + parts[0] + "/" + parts[1])
+                    self._log("  Created sub-category: " + code + "/" + sub_code)
 
-    def _seed_currencies(self, env):
-        for entry in env.SEED_CURRENCIES.split(","):
-            parts = entry.strip().split(":")
-            if len(parts) >= 3:
-                _, created = Currency.objects.get_or_create(
-                    code=parts[0], defaults={"label": parts[1], "symbol": parts[2]}
-                )
-                if created:
-                    self._log("  Created currency: " + parts[0])
-
-    def _seed_companies(self, env):
-        for entry in env.SEED_COMPANIES.split(","):
-            parts = entry.strip().split(":")
-            if len(parts) >= 2:
-                _, created = Company.objects.get_or_create(code=parts[0], defaults={"label": parts[1]})
-                if created:
-                    self._log("  Created company: " + parts[0])
-
-    def _seed_banks(self, env):
-        for entry in env.SEED_BANKS.split(","):
-            parts = entry.strip().split(":")
-            if len(parts) >= 2:
-                _, created = Bank.objects.get_or_create(code=parts[0], defaults={"label": parts[1]})
-                if created:
-                    self._log("  Created bank: " + parts[0])
+    def _seed_currencies(self, currencies):
+        for code, currency in currencies.items():
+            _, created = Currency.objects.get_or_create(
+                code=code, defaults={"label": currency.label, "symbol": currency.symbol}
+            )
+            if created:
+                self._log("  Created currency: " + code)
 
     def handle(self, *args, **options):
         self._log("Running seed_data command")
+        try:
+            seed = load_seed_data(settings.SEED_FILE)
+        except (OSError, ValueError) as e:
+            raise CommandError(f"Cannot load seed file {settings.SEED_FILE}: {e}") from e
         self._seed_admin(settings.ENV)
-        env = settings.ENV
-        self._seed_labels(env.SEED_CATEGORIES, ExpenseCategory, "category")
-        self._seed_sub_categories(env.SEED_SUB_CATEGORIES, ExpenseCategory, ExpenseSubCategory)
-        self._seed_labels(env.SEED_PERSONAL_CATEGORIES, PersonalExpenseCategory, "personal category")
-        self._seed_sub_categories(env.SEED_PERSONAL_SUB_CATEGORIES, PersonalExpenseCategory, PersonalExpenseSubCategory)
-        self._seed_labels(env.SEED_PERSONAL_DEPOSIT_SOURCES, PersonalDepositSource, "personal deposit source")
-        self._seed_currencies(settings.ENV)
-        self._seed_companies(settings.ENV)
-        self._seed_banks(settings.ENV)
+        self._seed_categories(seed.categories, ExpenseCategory, ExpenseSubCategory, "category")
+        self._seed_categories(
+            seed.personal_categories, PersonalExpenseCategory, PersonalExpenseSubCategory, "personal category"
+        )
+        self._seed_labels(seed.personal_deposit_sources, PersonalDepositSource, "personal deposit source")
+        self._seed_currencies(seed.currencies)
+        self._seed_labels(seed.companies, Company, "company")
+        self._seed_labels(seed.banks, Bank, "bank")
         self._log("Seed data loaded", "success")

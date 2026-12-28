@@ -201,6 +201,7 @@ jobs:
       - name: Prepare environment
         run: |
           cp .env.example .env
+          cp seed.example.toml seed.toml
           mkdir -p certs backend/logs frontend/logs
           chmod 777 backend/logs frontend/logs
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \

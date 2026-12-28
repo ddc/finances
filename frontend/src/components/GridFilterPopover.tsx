@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Box, Button, Divider, Popover, TextField, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import { searchText } from "../utils/gridFilters";
 
 interface GridFilterPopoverProps {
   readonly anchorEl: HTMLElement;
@@ -21,7 +22,8 @@ export default function GridFilterPopover({ anchorEl, title, values, selected, o
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState(() => new Set(selected));
 
-  const matches = values.filter((value) => value.toLowerCase().includes(search.trim().toLowerCase()));
+  const query = searchText(search.trim());
+  const matches = values.filter((value) => searchText(value).includes(query));
   const checkedMatches = matches.filter((value) => draft.has(value)).length;
   const allChecked = matches.length > 0 && checkedMatches === matches.length;
 

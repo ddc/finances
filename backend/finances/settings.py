@@ -5,6 +5,7 @@ from pythonlogs import TimedLogger
 ENV = AppSettings()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+SEED_FILE = BASE_DIR.parent / "seed.toml"
 SECRET_KEY = ENV.DJANGO_SECRET_KEY
 DEBUG = ENV.DJANGO_DEBUG
 ALLOWED_HOSTS = ENV.DJANGO_ALLOWED_HOSTS.split(",")
@@ -22,6 +23,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "django.contrib.postgres",
     "django.contrib.staticfiles",
     "rest_framework",
     "rest_framework.authtoken",
