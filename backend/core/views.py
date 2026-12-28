@@ -313,7 +313,9 @@ class DepositViewSet(LoggingModelViewSet):
 
 
 class TransferViewSet(LoggingModelViewSet):
-    queryset = Transfer.objects.select_related("bank").prefetch_related("companies").order_by("transfer_date")
+    queryset = (
+        Transfer.objects.select_related("bank").prefetch_related("companies").order_by("transfer_date", "transfer_time")
+    )
     serializer_class = TransferSerializer
     permission_classes = [IsAdminOrReadOnly]
 
@@ -383,7 +385,11 @@ class PersonalDepositSourceViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class PersonalDepositViewSet(LoggingModelViewSet):
-    queryset = PersonalDeposit.objects.select_related("source").prefetch_related("companies").order_by("deposit_date")
+    queryset = (
+        PersonalDeposit.objects.select_related("source")
+        .prefetch_related("companies")
+        .order_by("deposit_date", "deposit_time")
+    )
     serializer_class = PersonalDepositSerializer
     permission_classes = [IsAdminOrReadOnly]
 
@@ -419,7 +425,7 @@ class PersonalDepositViewSet(LoggingModelViewSet):
             )
             transfers = without_file_contents(transfers, Transfer.FILE_FIELDS)
             rows += TransferAsDepositSerializer(transfers, many=True).data
-        return Response(sorted(rows, key=lambda row: row["deposit_date"]))
+        return Response(sorted(rows, key=lambda row: (row["deposit_date"], row["deposit_time"] or "")))
 
 
 class CurrencyViewSet(viewsets.ReadOnlyModelViewSet):

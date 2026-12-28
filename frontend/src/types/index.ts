@@ -90,6 +90,7 @@ export interface Deposit {
 export interface Transfer {
   id: string;
   transfer_date: string;
+  transfer_time: string | null;
   bank: string;
   bank_code: string;
   bank_label: string;
@@ -114,6 +115,7 @@ export interface PersonalDepositSource {
 export interface PersonalDeposit {
   id: string;
   deposit_date: string;
+  deposit_time: string | null;
   source: string | null;
   source_code: string;
   source_label: string;

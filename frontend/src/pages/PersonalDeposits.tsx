@@ -7,31 +7,34 @@ import {
 import { Add, Edit, Delete, Description } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import dayjs from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import type { GridColDef } from "@mui/x-data-grid";
 import CompanyInvoiceFields from "../components/CompanyInvoiceFields";
 import CurrencyField from "../components/CurrencyField";
 import FileButton from "../components/FileButton";
+import OptionalTimeField from "../components/OptionalTimeField";
 import StyledDataGrid from "../components/StyledDataGrid";
 import { useAuth } from "../hooks/useAuth";
 import { listPersonalDeposits, listPersonalDepositSources, createPersonalDeposit, updatePersonalDeposit, deletePersonalDeposit } from "../api/personalDeposits";
-import { listCompanies } from "../api/lookups";
-import { deleteTransfer, updateTransfer } from "../api/transfers";
+import { listBanks, listCompanies } from "../api/lookups";
+import { createTransfer, deleteTransfer, updateTransfer } from "../api/transfers";
 import DataGridExport from "../components/DataGridExport";
 import { MonthFilter, YearFilter } from "../components/PageFilters";
 import DeleteDialog from "../components/DeleteDialog";
 import PageHeader from "../components/PageHeader";
 import PieCard from "../components/PieCard";
-import type { CompanyOption, PersonalDeposit, PersonalDepositSource } from "../types";
+import type { BankOption, CompanyOption, PersonalDeposit, PersonalDepositSource } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
 import { DYNAMIC_COLORS } from "../utils/chartColors";
-import { companyNames, sortOptionsOtherLast } from "../utils/i18nHelpers";
+import { companyNames, sortOptionsOtherLast, translateLabel } from "../utils/i18nHelpers";
+import { formatTime, isTimeComplete, parseTime, today } from "../utils/time";
 
 const COMPANY_TRANSFER = "COMPANY_TRANSFER";
-const today = () => new Date().toISOString().split("T")[0];
 const EMPTY_FORM = () => ({
   deposit_date: today(),
+  deposit_time: null as Dayjs | null,
   source: "" as string,
+  bank: "" as string,
   companies: [] as string[],
   invoice_number: "",
   amount: "",
@@ -47,6 +50,7 @@ export default function PersonalDeposits() {
   const [rows, setRows] = useState<PersonalDeposit[]>([]);
   const [sources, setSources] = useState<PersonalDepositSource[]>([]);
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
+  const [banks, setBanks] = useState<BankOption[]>([]);
   const [yearFilter, setYearFilter] = useState(String(new Date().getFullYear()));
   const [monthFilter, setMonthFilter] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
@@ -54,6 +58,7 @@ export default function PersonalDeposits() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const editingTransfer = rows.find((r) => r.id === editingId && r.from_transfer);
   const [form, setForm] = useState(EMPTY_FORM());
+  const isTransfer = form.source === COMPANY_TRANSFER;
   const [submitted, setSubmitted] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const deletingTransfer = rows.some((r) => r.id === deleteId && r.from_transfer);
@@ -61,6 +66,7 @@ export default function PersonalDeposits() {
 
   useEffect(() => { void listPersonalDepositSources().then(setSources); }, []);
   useEffect(() => { void listCompanies().then(setCompanies); }, []);
+  useEffect(() => { void listBanks().then(setBanks); }, []);
 
   const load = useCallback(() => {
     const params: Record<string, string> = {};
@@ -77,7 +83,9 @@ export default function PersonalDeposits() {
       setEditingId(deposit.id);
       setForm({
         deposit_date: deposit.deposit_date,
+        deposit_time: parseTime(deposit.deposit_time),
         source: deposit.source || (deposit.from_transfer ? COMPANY_TRANSFER : ""),
+        bank: deposit.bank || "",
         companies: deposit.companies,
         invoice_number: deposit.invoice_number,
         amount: String(deposit.amount),
@@ -86,7 +94,7 @@ export default function PersonalDeposits() {
     } else {
       setEditingId(null);
       const defaultSource = sources.find((s) => s.code === "OTHER") || sources[0];
-      setForm({ ...EMPTY_FORM(), source: defaultSource ? defaultSource.id : "" });
+      setForm({ ...EMPTY_FORM(), source: defaultSource ? defaultSource.id : "", bank: banks[0]?.id || "" });
     }
     setSubmitted(false);
     setDepositFile(null);
@@ -95,24 +103,29 @@ export default function PersonalDeposits() {
 
   const handleSave = async () => {
     setSubmitted(true);
-    if (!form.deposit_date || !form.source || !form.amount) return;
+    if (!isTimeComplete(form.deposit_time)) return;
+    if (!form.deposit_date || !form.source || !form.amount || (isTransfer && !form.bank)) return;
     const payload = {
       deposit_date: form.deposit_date,
+      deposit_time: formatTime(form.deposit_time),
       source: form.source,
       companies: form.companies,
       invoice_number: form.invoice_number,
       amount: Number(form.amount),
       description: form.description,
     };
-    if (editingTransfer) {
-      await updateTransfer(editingTransfer.id, {
+    if (isTransfer) {
+      const transfer = {
         transfer_date: form.deposit_date,
-        bank: editingTransfer.bank,
+        transfer_time: formatTime(form.deposit_time),
+        bank: form.bank,
         companies: form.companies,
         invoice_number: form.invoice_number,
         amount_brl: Number(form.amount),
         description: form.description,
-      }, depositFile || undefined);
+      };
+      if (editingId) await updateTransfer(editingId, transfer, depositFile || undefined);
+      else await createTransfer(transfer, depositFile || undefined);
     } else if (editingId) {
       await updatePersonalDeposit(editingId, payload, depositFile || undefined);
     } else {
@@ -136,11 +149,14 @@ export default function PersonalDeposits() {
     return translated === key ? fallback : translated;
   };
 
-  const filterOptions = [{ id: COMPANY_TRANSFER, code: COMPANY_TRANSFER, label: "Personal Account" }, ...sources];
+  const bankName = (bank: BankOption) => translateLabel(t, "transfers.banks.", bank.code, bank.label);
+
+  const filterOptions = [{ id: COMPANY_TRANSFER, code: COMPANY_TRANSFER, label: "Company Account" }, ...sources];
 
   const columns: GridColDef[] = [
-    { field: "deposit_date", headerName: t("personalDeposits.depositDate"), flex: 1 },
-    { field: "source_label", headerName: t("personalDeposits.source"), flex: 1, valueGetter: (_value, row: PersonalDeposit) => sourceName(row.source_code, row.source_label) },
+    { field: "deposit_date", headerName: t("common.date"), width: 110 },
+    { field: "deposit_time", headerName: t("common.time"), flex: 0.6, minWidth: 90 },
+    { field: "source_label", headerName: t("personalDeposits.source"), flex: 1, minWidth: 140, valueGetter: (_value, row: PersonalDeposit) => sourceName(row.source_code, row.source_label) },
     { field: "company_label", headerName: t("deposits.company"), flex: 1.2, valueGetter: (_value, row: PersonalDeposit) => companyNames(t, companies, row.companies, row.company_label) },
     { field: "invoice_number", headerName: t("deposits.invoiceNumber"), flex: 0.8 },
     { field: "currency_code", headerName: t("deposits.currency"), flex: 0.6, minWidth: 110 },
@@ -149,7 +165,7 @@ export default function PersonalDeposits() {
     {
       field: "actions",
       headerName: t("common.actions"),
-      width: isAdmin ? 150 : 60,
+      width: isAdmin ? 115 : 60,
       sortable: false,
       filterable: false,
       renderCell: (params: { row: PersonalDeposit }) => (
@@ -249,15 +265,26 @@ export default function PersonalDeposits() {
             onChange={(v) => setForm({ ...form, deposit_date: v ? v.format("YYYY-MM-DD") : "" })}
             slotProps={{ textField: { required: true, error: submitted && !form.deposit_date } }}
           />
+          <OptionalTimeField value={form.deposit_time} onChange={(v) => setForm({ ...form, deposit_time: v })} />
           <FormControl fullWidth required disabled={Boolean(editingTransfer)} error={submitted && !form.source}>
             <InputLabel>{t("personalDeposits.source")}</InputLabel>
             <Select value={form.source} label={t("personalDeposits.source")} onChange={(e) => setForm({ ...form, source: e.target.value })}>
-              {editingTransfer && <MenuItem value={COMPANY_TRANSFER}>{sourceName(COMPANY_TRANSFER, "Personal Account")}</MenuItem>}
+              {(!editingId || editingTransfer) && <MenuItem value={COMPANY_TRANSFER}>{sourceName(COMPANY_TRANSFER, "Company Account")}</MenuItem>}
               {sortOptionsOtherLast(sources, (b) => b.code, (b) => sourceName(b.code, b.label)).map((b) => (
                 <MenuItem key={b.id} value={b.id}>{sourceName(b.code, b.label)}</MenuItem>
               ))}
             </Select>
           </FormControl>
+          {isTransfer && !editingId && (
+            <FormControl fullWidth required error={submitted && !form.bank}>
+              <InputLabel>{t("transfers.bank")}</InputLabel>
+              <Select value={form.bank} label={t("transfers.bank")} onChange={(e) => setForm({ ...form, bank: e.target.value })}>
+                {sortOptionsOtherLast(banks, (b) => b.code, (b) => bankName(b)).map((b) => (
+                  <MenuItem key={b.id} value={b.id}>{bankName(b)}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
           <CompanyInvoiceFields
             companies={companies} selected={form.companies} invoiceNumber={form.invoice_number}
             onChange={(changes) => setForm({ ...form, ...changes })}

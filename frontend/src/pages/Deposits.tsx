@@ -24,8 +24,8 @@ import type { Deposit, CurrencyOption, CompanyOption } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
 import { currencyColor, DYNAMIC_COLORS, sortByCurrencyOrder } from "../utils/chartColors";
 import { translateLabel, buildFilterParams, sortOptionsOtherLast } from "../utils/i18nHelpers";
+import { today } from "../utils/time";
 
-const today = () => new Date().toISOString().split("T")[0];
 const optStr = (val: string | number | null | undefined) => val ? String(val) : "";
 const optNum = (val: string) => val ? Number(val) : null;
 
@@ -255,7 +255,7 @@ export default function Deposits() {
   );
 
   const columns: GridColDef[] = [
-    { field: "deposit_date", headerName: t("deposits.depositDate"), flex: 0.9 },
+    { field: "deposit_date", headerName: t("common.date"), width: 110 },
     { field: "period_start", headerName: t("deposits.periodStart"), flex: 0.9 },
     { field: "period_end", headerName: t("deposits.periodEnd"), flex: 0.9 },
     { field: "company_label", headerName: t("deposits.company"), flex: 1, valueGetter: (_value, row: Deposit) => companyName(row.company_code, row.company_label) },
@@ -266,7 +266,7 @@ export default function Deposits() {
     { field: "financial_operation_tax", headerName: t("deposits.financialOperationTaxShort"), flex: 1, type: "number", valueFormatter: (value: number) => formatOptional(value, numberLocale, 2) },
     { field: "spread", headerName: t("deposits.spread"), flex: 1, type: "number", valueFormatter: (value: number) => formatOptional(value, numberLocale, 2) },
     { field: "operation_cost", headerName: t("deposits.operationCost"), flex: 1.2, type: "number", valueFormatter: (value: number) => formatOptional(value, numberLocale, 2) },
-    { field: "amount_foreign", headerName: t("deposits.amountForeign"), flex: 1.2, type: "number", valueFormatter: (value: number) => formatNumber(Number(value)) },
+    { field: "amount_foreign", headerName: t("deposits.amountForeignShort"), flex: 1.2, type: "number", valueFormatter: (value: number) => formatNumber(Number(value)) },
     { field: "amount_brl", headerName: t("deposits.amountBrl"), flex: 1, type: "number", valueFormatter: (value: number) => formatNumber(Number(value)) },
     {
       field: "toggle",

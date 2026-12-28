@@ -7,11 +7,12 @@ import {
 import { Add, Edit, Delete, Description } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import dayjs from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import type { GridColDef } from "@mui/x-data-grid";
 import CompanyInvoiceFields from "../components/CompanyInvoiceFields";
 import CurrencyField from "../components/CurrencyField";
 import FileButton from "../components/FileButton";
+import OptionalTimeField from "../components/OptionalTimeField";
 import StyledDataGrid from "../components/StyledDataGrid";
 import { useAuth } from "../hooks/useAuth";
 import { listTransfers, createTransfer, updateTransfer, deleteTransfer } from "../api/transfers";
@@ -25,10 +26,11 @@ import type { Transfer, BankOption, CompanyOption } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
 import { DYNAMIC_COLORS } from "../utils/chartColors";
 import { companyNames, sortOptionsOtherLast } from "../utils/i18nHelpers";
+import { formatTime, isTimeComplete, parseTime, today } from "../utils/time";
 
-const today = () => new Date().toISOString().split("T")[0];
 const EMPTY_FORM = () => ({
   transfer_date: today(),
+  transfer_time: null as Dayjs | null,
   bank: "" as string,
   companies: [] as string[],
   invoice_number: "",
@@ -73,6 +75,7 @@ export default function Transfers() {
       setEditingId(transfer.id);
       setForm({
         transfer_date: transfer.transfer_date,
+        transfer_time: parseTime(transfer.transfer_time),
         bank: transfer.bank,
         companies: transfer.companies,
         invoice_number: transfer.invoice_number,
@@ -91,9 +94,11 @@ export default function Transfers() {
 
   const handleSave = async () => {
     setSubmitted(true);
+    if (!isTimeComplete(form.transfer_time)) return;
     if (!form.transfer_date || !form.bank || !form.amount_brl) return;
     const payload = {
       transfer_date: form.transfer_date,
+      transfer_time: formatTime(form.transfer_time),
       bank: form.bank,
       companies: form.companies,
       invoice_number: form.invoice_number,
@@ -124,7 +129,8 @@ export default function Transfers() {
   };
 
   const columns: GridColDef[] = [
-    { field: "transfer_date", headerName: t("transfers.transferDate"), flex: 1 },
+    { field: "transfer_date", headerName: t("common.date"), width: 110 },
+    { field: "transfer_time", headerName: t("common.time"), flex: 0.6, minWidth: 90 },
     { field: "company_label", headerName: t("deposits.company"), flex: 1.2, valueGetter: (_value, row: Transfer) => companyNames(t, companies, row.companies, row.company_label) },
     { field: "invoice_number", headerName: t("deposits.invoiceNumber"), flex: 0.8 },
     { field: "bank_label", headerName: t("transfers.bank"), flex: 1, valueGetter: (_value, row: Transfer) => bankName(row.bank_code, row.bank_label) },
@@ -134,7 +140,7 @@ export default function Transfers() {
     {
       field: "actions",
       headerName: t("common.actions"),
-      width: isAdmin ? 150 : 60,
+      width: isAdmin ? 115 : 60,
       sortable: false,
       filterable: false,
       renderCell: (params: { row: Transfer }) => (
@@ -235,6 +241,7 @@ export default function Transfers() {
             onChange={(v) => setForm({ ...form, transfer_date: v ? v.format("YYYY-MM-DD") : "" })}
             slotProps={{ textField: { required: true, error: submitted && !form.transfer_date } }}
           />
+          <OptionalTimeField value={form.transfer_time} onChange={(v) => setForm({ ...form, transfer_time: v })} />
           <CompanyInvoiceFields
             companies={companies} selected={form.companies} invoiceNumber={form.invoice_number}
             onChange={(changes) => setForm({ ...form, ...changes })}

@@ -143,6 +143,7 @@ class Transfer(CompanyInvoiceModel):
     FILE_FIELDS = ("transfer_file",)
 
     transfer_date = models.DateField()
+    transfer_time = models.TimeField(null=True, blank=True)
     bank = models.ForeignKey(Bank, on_delete=models.PROTECT, related_name="transfers")
     amount_brl = models.DecimalField(max_digits=10, decimal_places=2)
     description = models.TextField(blank=True, default="")
@@ -217,6 +218,7 @@ class PersonalDeposit(CompanyInvoiceModel):
     FILE_FIELDS = ("deposit_file",)
 
     deposit_date = models.DateField()
+    deposit_time = models.TimeField(null=True, blank=True)
     source = models.ForeignKey(PersonalDepositSource, on_delete=models.PROTECT, related_name="deposits")
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     description = models.TextField(blank=True, default="")

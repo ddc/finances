@@ -223,6 +223,7 @@ class TransferSerializer(CompanyInvoiceSerializer):
         fields = [
             "id",
             "transfer_date",
+            "transfer_time",
             "bank",
             "bank_code",
             "bank_label",
@@ -280,6 +281,7 @@ class PersonalDepositSerializer(CompanyInvoiceSerializer):
         fields = [
             "id",
             "deposit_date",
+            "deposit_time",
             "source",
             "source_code",
             "source_label",
@@ -309,6 +311,7 @@ class PersonalDepositSerializer(CompanyInvoiceSerializer):
 class TransferAsDepositSerializer(CompanyInvoiceSerializer):
     companies = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     deposit_date = serializers.DateField(source="transfer_date")
+    deposit_time = serializers.TimeField(source="transfer_time")
     source = serializers.SerializerMethodField()
     source_code = serializers.SerializerMethodField()
     source_label = serializers.CharField(source="bank.label")

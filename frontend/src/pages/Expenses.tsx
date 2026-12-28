@@ -24,8 +24,8 @@ import type { Expense, ExpenseCategory, ExpenseSubCategory, Scope } from "../typ
 import CurrencyFlag from "../components/CurrencyFlag";
 import { DYNAMIC_COLORS } from "../utils/chartColors";
 import { sortOptionsOtherLast, translateDefaultLabel } from "../utils/i18nHelpers";
+import { today } from "../utils/time";
 
-const today = () => new Date().toISOString().split("T")[0];
 const EMPTY_FORM = () => ({ expense_date: today(), category: "" as string, sub_category: "" as string, description: "", amount: "" });
 
 interface ExpensesProps {
@@ -134,7 +134,7 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
   const translateSubCategory = (row: Expense) => subCategoryName(row.sub_category_code ?? "", row.sub_category_label ?? "");
 
   const columns: GridColDef[] = [
-    { field: "expense_date", headerName: t("expenses.date"), flex: 1 },
+    { field: "expense_date", headerName: t("common.date"), width: 110 },
     { field: "category_label", headerName: t("expenses.category"), flex: 1, valueGetter: (_value, row: Expense) => translateCategory(row) },
     { field: "sub_category_label", headerName: t("expenses.subCategory"), flex: 1, valueGetter: (_value, row: Expense) => translateSubCategory(row) },
     { field: "description", headerName: t("expenses.description"), flex: 2 },
@@ -142,7 +142,7 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
     {
       field: "actions",
       headerName: t("common.actions"),
-      width: isAdmin ? 210 : 130,
+      width: isAdmin ? 175 : 130,
       sortable: false,
       filterable: false,
       renderCell: (params: { row: Expense }) => (

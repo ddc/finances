@@ -789,13 +789,13 @@ describe("Dashboard page", () => {
 
 const PERSONAL_DEPOSIT_ROWS = [
   {
-    id: "t1", deposit_date: "2026-01-10", source: null, source_code: "COMPANY_TRANSFER", source_label: "Santander", bank: "b1",
+    id: "t1", deposit_date: "2026-01-10", deposit_time: "15:39:39", source: null, source_code: "COMPANY_TRANSFER", source_label: "Santander", bank: "b1",
     companies: ["co1"], company_label: "Deel", invoice_number: "2026-1", currency_code: "BRL",
     amount: 700, description: "", has_deposit_file: true, from_transfer: true,
     created_by: "admin", created_at: "2026-01-10", updated_at: "2026-01-10",
   },
   {
-    id: "pd1", deposit_date: "2026-01-03", source: "so1", source_code: "OTHER", source_label: "Other",
+    id: "pd1", deposit_date: "2026-01-03", deposit_time: null, source: "so1", source_code: "OTHER", source_label: "Other",
     companies: [], company_label: "", invoice_number: "", currency_code: "BRL",
     amount: 50, description: "Refund", has_deposit_file: true, from_transfer: false,
     created_by: "admin", created_at: "2026-01-03", updated_at: "2026-01-03",
@@ -848,7 +848,7 @@ describe("Personal pages", () => {
     render(<Wrapper><PersonalDeposits /></Wrapper>);
     await screen.findAllByTitle("Receipt");
     fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
-    fireEvent.click(await screen.findByRole("option", { name: "Personal Account" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Company Account" }));
     await waitFor(() => expect(mockListPersonalDeposits).toHaveBeenLastCalledWith(expect.objectContaining({ source: "COMPANY_TRANSFER" })));
   });
 
@@ -873,6 +873,25 @@ describe("Personal pages", () => {
     await waitFor(() => expect(mockDeletePersonalDeposit).toHaveBeenCalledWith("pd1"));
   });
 
+  it("creates a transfer when adding a company account deposit", async () => {
+    mockCreateTransfer.mockClear();
+    mockCreatePersonalDeposit.mockClear();
+    render(<Wrapper><PersonalDeposits /></Wrapper>);
+    await screen.findAllByTitle("Receipt");
+    fireEvent.click(screen.getByText("Add Deposit"));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.queryByRole("combobox", { name: /^Bank/ })).not.toBeInTheDocument();
+    fireEvent.mouseDown(dialog.getAllByRole("combobox")[0]);
+    fireEvent.click(await screen.findByRole("option", { name: "Company Account" }));
+    expect(dialog.getAllByText(/^Bank/).length).toBeGreaterThan(0);
+    const amount = dialog.getByRole("textbox", { name: /^Amount BRL/ });
+    fireEvent.change(amount, { target: { value: "80.00" } });
+    fireEvent.blur(amount);
+    fireEvent.click(dialog.getByText("Save"));
+    await waitFor(() => expect(mockCreateTransfer).toHaveBeenCalledWith(expect.objectContaining({ amount_brl: 80, bank: "b1" }), undefined));
+    expect(mockCreatePersonalDeposit).not.toHaveBeenCalled();
+  });
+
   it("deletes the transfer when deleting a personal account deposit", async () => {
     mockDeleteTransfer.mockClear();
     mockDeletePersonalDeposit.mockClear();
@@ -892,14 +911,14 @@ describe("Personal pages", () => {
     fireEvent.change(dialog.getByRole("textbox", { name: "Invoice" }), { target: { value: "2026-2" } });
     fireEvent.click(screen.getByText("Save"));
     await waitFor(() => expect(mockUpdateTransfer).toHaveBeenCalledWith("t1", {
-      transfer_date: "2026-01-10", bank: "b1", companies: ["co1"], invoice_number: "2026-2", amount_brl: 700, description: "",
+      transfer_date: "2026-01-10", transfer_time: "15:39:39", bank: "b1", companies: ["co1"], invoice_number: "2026-2", amount_brl: 700, description: "",
     }, undefined));
     expect(mockUpdatePersonalDeposit).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["transfers", Transfers, ["Transfer Date", "Company", "Invoice", "Bank", "Currency", "Notes", "Amount", "Actions"]],
-    ["personal deposits", PersonalDeposits, ["Deposit Date", "Source", "Company", "Invoice", "Currency", "Notes", "Amount", "Actions"]],
+    ["transfers", Transfers, ["Date", "Time", "Company", "Invoice", "Bank", "Currency", "Notes", "Amount", "Actions"]],
+    ["personal deposits", PersonalDeposits, ["Date", "Time", "Source", "Company", "Invoice", "Currency", "Notes", "Amount", "Actions"]],
   ])("orders the %s columns", async (_name, Page, expected) => {
     render(<Wrapper><Page /></Wrapper>);
     const headers = (await screen.findAllByRole("columnheader")).map((h) => h.textContent);
