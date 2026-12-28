@@ -116,7 +116,7 @@ Base URL: `/api/v1/`
 
 ### Personal Endpoints
 
-Company transfers are listed by `/personal/deposits/` as read-only deposits.
+Company transfers are also listed by `/personal/deposits/` and are updated through `/transfers/{id}/`.
 
 | Method         | Endpoint                                  | Description                      | Auth                    |
 |----------------|-------------------------------------------|----------------------------------|-------------------------|

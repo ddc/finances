@@ -131,7 +131,15 @@ class Deposit(BaseModel):
         return f"{self.invoice_number} - {self.currency.code} {self.amount_foreign}"
 
 
-class Transfer(BaseModel):
+class CompanyInvoiceModel(BaseModel):
+    companies = models.ManyToManyField(Company, blank=True, related_name="%(class)ss")
+    invoice_number = models.CharField(max_length=50, blank=True, default="")
+
+    class Meta:
+        abstract = True
+
+
+class Transfer(CompanyInvoiceModel):
     FILE_FIELDS = ("transfer_file",)
 
     transfer_date = models.DateField()
@@ -205,7 +213,7 @@ class PersonalDepositSource(BaseModel):
         return self.label
 
 
-class PersonalDeposit(BaseModel):
+class PersonalDeposit(CompanyInvoiceModel):
     FILE_FIELDS = ("deposit_file",)
 
     deposit_date = models.DateField()

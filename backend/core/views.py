@@ -313,7 +313,7 @@ class DepositViewSet(LoggingModelViewSet):
 
 
 class TransferViewSet(LoggingModelViewSet):
-    queryset = Transfer.objects.all().order_by("-transfer_date")
+    queryset = Transfer.objects.select_related("bank").prefetch_related("companies").order_by("-transfer_date")
     serializer_class = TransferSerializer
     permission_classes = [IsAdminOrReadOnly]
 
@@ -383,7 +383,7 @@ class PersonalDepositSourceViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class PersonalDepositViewSet(LoggingModelViewSet):
-    queryset = PersonalDeposit.objects.select_related("source").order_by("-deposit_date")
+    queryset = PersonalDeposit.objects.select_related("source").prefetch_related("companies").order_by("-deposit_date")
     serializer_class = PersonalDepositSerializer
     permission_classes = [IsAdminOrReadOnly]
 
@@ -414,7 +414,9 @@ class PersonalDepositViewSet(LoggingModelViewSet):
         """List personal deposits together with the transfers received from the company."""
         rows = list(super().list(request, *args, **kwargs).data)
         if self._get_param("source") in (None, "", COMPANY_TRANSFER_SOURCE):
-            transfers = self._filter_by_year_month(Transfer.objects.select_related("bank"), "transfer_date")
+            transfers = self._filter_by_year_month(
+                Transfer.objects.select_related("bank").prefetch_related("companies"), "transfer_date"
+            )
             transfers = without_file_contents(transfers, Transfer.FILE_FIELDS)
             rows += TransferAsDepositSerializer(transfers, many=True).data
         return Response(sorted(rows, key=lambda row: row["deposit_date"], reverse=True))

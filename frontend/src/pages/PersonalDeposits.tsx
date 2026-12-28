@@ -9,25 +9,30 @@ import { useTranslation } from "react-i18next";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import type { GridColDef } from "@mui/x-data-grid";
+import CompanyInvoiceFields from "../components/CompanyInvoiceFields";
 import CurrencyField from "../components/CurrencyField";
 import StyledDataGrid from "../components/StyledDataGrid";
 import { useAuth } from "../hooks/useAuth";
 import { listPersonalDeposits, listPersonalDepositSources, createPersonalDeposit, updatePersonalDeposit, deletePersonalDeposit } from "../api/personalDeposits";
+import { listCompanies } from "../api/lookups";
+import { updateTransfer } from "../api/transfers";
 import DataGridExport from "../components/DataGridExport";
 import { MonthFilter, YearFilter } from "../components/PageFilters";
 import DeleteDialog from "../components/DeleteDialog";
 import PageHeader from "../components/PageHeader";
 import PieCard from "../components/PieCard";
-import type { PersonalDeposit, PersonalDepositSource } from "../types";
+import type { CompanyOption, PersonalDeposit, PersonalDepositSource } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
 import { DYNAMIC_COLORS } from "../utils/chartColors";
-import { sortOptionsOtherLast } from "../utils/i18nHelpers";
+import { companyNames, sortOptionsOtherLast } from "../utils/i18nHelpers";
 
 const COMPANY_TRANSFER = "COMPANY_TRANSFER";
 const today = () => new Date().toISOString().split("T")[0];
 const EMPTY_FORM = () => ({
   deposit_date: today(),
   source: "" as string,
+  companies: [] as string[],
+  invoice_number: "",
   amount: "",
   description: "",
 });
@@ -40,17 +45,20 @@ export default function PersonalDeposits() {
   const { isAdmin } = useAuth();
   const [rows, setRows] = useState<PersonalDeposit[]>([]);
   const [sources, setSources] = useState<PersonalDepositSource[]>([]);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [yearFilter, setYearFilter] = useState(String(new Date().getFullYear()));
   const [monthFilter, setMonthFilter] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const editingTransfer = rows.find((r) => r.id === editingId && r.from_transfer);
   const [form, setForm] = useState(EMPTY_FORM());
   const [submitted, setSubmitted] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [depositFile, setDepositFile] = useState<File | null>(null);
 
   useEffect(() => { void listPersonalDepositSources().then(setSources); }, []);
+  useEffect(() => { void listCompanies().then(setCompanies); }, []);
 
   const load = useCallback(() => {
     const params: Record<string, string> = {};
@@ -67,7 +75,9 @@ export default function PersonalDeposits() {
       setEditingId(deposit.id);
       setForm({
         deposit_date: deposit.deposit_date,
-        source: deposit.source || "",
+        source: deposit.source || (deposit.from_transfer ? COMPANY_TRANSFER : ""),
+        companies: deposit.companies,
+        invoice_number: deposit.invoice_number,
         amount: String(deposit.amount),
         description: deposit.description || "",
       });
@@ -87,10 +97,21 @@ export default function PersonalDeposits() {
     const payload = {
       deposit_date: form.deposit_date,
       source: form.source,
+      companies: form.companies,
+      invoice_number: form.invoice_number,
       amount: Number(form.amount),
       description: form.description,
     };
-    if (editingId) {
+    if (editingTransfer) {
+      await updateTransfer(editingTransfer.id, {
+        transfer_date: form.deposit_date,
+        bank: editingTransfer.bank,
+        companies: form.companies,
+        invoice_number: form.invoice_number,
+        amount_brl: Number(form.amount),
+        description: form.description,
+      }, depositFile || undefined);
+    } else if (editingId) {
       await updatePersonalDeposit(editingId, payload, depositFile || undefined);
     } else {
       await createPersonalDeposit(payload, depositFile || undefined);
@@ -113,13 +134,16 @@ export default function PersonalDeposits() {
     return translated === key ? fallback : translated;
   };
 
-  const filterOptions = [{ id: COMPANY_TRANSFER, code: COMPANY_TRANSFER, label: "Company" }, ...sources];
+  const filterOptions = [{ id: COMPANY_TRANSFER, code: COMPANY_TRANSFER, label: "Personal Account" }, ...sources];
 
   const columns: GridColDef[] = [
     { field: "deposit_date", headerName: t("personalDeposits.depositDate"), flex: 1 },
     { field: "source_label", headerName: t("personalDeposits.source"), flex: 1, valueGetter: (_value, row: PersonalDeposit) => sourceName(row.source_code, row.source_label) },
-    { field: "amount", headerName: t("personalDeposits.amount"), flex: 1, type: "number", valueFormatter: (value: number) => formatNumber(Number(value)) },
+    { field: "company_label", headerName: t("deposits.company"), flex: 1.2, valueGetter: (_value, row: PersonalDeposit) => companyNames(t, companies, row.companies, row.company_label) },
+    { field: "invoice_number", headerName: t("deposits.invoiceNumber"), flex: 0.8 },
+    { field: "currency_code", headerName: t("deposits.currency"), flex: 0.6, minWidth: 110 },
     { field: "description", headerName: t("personalDeposits.description"), flex: 2 },
+    { field: "amount", headerName: t("personalDeposits.amount"), flex: 1, type: "number", valueFormatter: (value: number) => formatNumber(Number(value)) },
     {
       field: "actions",
       headerName: t("common.actions"),
@@ -133,11 +157,11 @@ export default function PersonalDeposits() {
               <Description fontSize="small" color="info" />
             </IconButton>
           )}
+          {isAdmin && (
+            <IconButton size="small" title={t("common.edit")} onClick={() => handleOpen(params.row)}><Edit fontSize="small" /></IconButton>
+          )}
           {isAdmin && !params.row.from_transfer && (
-            <>
-              <IconButton size="small" title={t("common.edit")} onClick={() => handleOpen(params.row)}><Edit fontSize="small" /></IconButton>
-              <IconButton size="small" title={t("common.delete")} color="error" onClick={() => setDeleteId(params.row.id)}><Delete fontSize="small" /></IconButton>
-            </>
+            <IconButton size="small" title={t("common.delete")} color="error" onClick={() => setDeleteId(params.row.id)}><Delete fontSize="small" /></IconButton>
           )}
         </>
       ),
@@ -224,16 +248,21 @@ export default function PersonalDeposits() {
             onChange={(v) => setForm({ ...form, deposit_date: v ? v.format("YYYY-MM-DD") : "" })}
             slotProps={{ textField: { required: true, error: submitted && !form.deposit_date } }}
           />
-          <FormControl fullWidth required error={submitted && !form.source}>
+          <FormControl fullWidth required disabled={Boolean(editingTransfer)} error={submitted && !form.source}>
             <InputLabel>{t("personalDeposits.source")}</InputLabel>
             <Select value={form.source} label={t("personalDeposits.source")} onChange={(e) => setForm({ ...form, source: e.target.value })}>
+              {editingTransfer && <MenuItem value={COMPANY_TRANSFER}>{sourceName(COMPANY_TRANSFER, "Personal Account")}</MenuItem>}
               {sortOptionsOtherLast(sources, (b) => b.code, (b) => sourceName(b.code, b.label)).map((b) => (
                 <MenuItem key={b.id} value={b.id}>{sourceName(b.code, b.label)}</MenuItem>
               ))}
             </Select>
           </FormControl>
+          <CompanyInvoiceFields
+            companies={companies} selected={form.companies} invoiceNumber={form.invoice_number}
+            onChange={(changes) => setForm({ ...form, ...changes })}
+          />
           <CurrencyField
-            label={t("personalDeposits.amount")} value={form.amount}
+            label={t("personalDeposits.amountBrl")} value={form.amount}
             onChange={(v) => setForm({ ...form, amount: v })}
             required error={submitted && !form.amount}
           />

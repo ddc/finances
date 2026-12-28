@@ -1,5 +1,5 @@
 from core.constants.messages import END_PERIOD_BEFORE_START, SUB_CATEGORY_PARENT_MISMATCH
-from core.constants.variables import COMPANY_TRANSFER_SOURCE
+from core.constants.variables import COMPANY_TRANSFER_SOURCE, LOCAL_CURRENCY
 from core.models import (
     Bank,
     Company,
@@ -199,7 +199,21 @@ class DepositSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class TransferSerializer(serializers.ModelSerializer):
+class CompanyInvoiceSerializer(serializers.ModelSerializer):
+    companies = serializers.PrimaryKeyRelatedField(queryset=Company.objects.all(), many=True, required=False)
+    company_label = serializers.SerializerMethodField()
+    currency_code = serializers.SerializerMethodField()
+
+    @staticmethod
+    def get_company_label(obj):
+        return " + ".join(company.label for company in obj.companies.all())
+
+    @staticmethod
+    def get_currency_code(_obj):
+        return LOCAL_CURRENCY
+
+
+class TransferSerializer(CompanyInvoiceSerializer):
     has_transfer_file = serializers.SerializerMethodField()
     bank_code = serializers.CharField(source="bank.code", read_only=True)
     bank_label = serializers.CharField(source="bank.label", read_only=True)
@@ -212,6 +226,10 @@ class TransferSerializer(serializers.ModelSerializer):
             "bank",
             "bank_code",
             "bank_label",
+            "companies",
+            "company_label",
+            "invoice_number",
+            "currency_code",
             "amount_brl",
             "description",
             "has_transfer_file",
@@ -251,7 +269,7 @@ class PersonalDepositSourceSerializer(serializers.ModelSerializer):
         fields = ["id", "code", "label"]
 
 
-class PersonalDepositSerializer(serializers.ModelSerializer):
+class PersonalDepositSerializer(CompanyInvoiceSerializer):
     source_code = serializers.CharField(source="source.code", read_only=True)
     source_label = serializers.CharField(source="source.label", read_only=True)
     has_deposit_file = serializers.SerializerMethodField()
@@ -265,6 +283,10 @@ class PersonalDepositSerializer(serializers.ModelSerializer):
             "source",
             "source_code",
             "source_label",
+            "companies",
+            "company_label",
+            "invoice_number",
+            "currency_code",
             "amount",
             "description",
             "has_deposit_file",
@@ -284,7 +306,8 @@ class PersonalDepositSerializer(serializers.ModelSerializer):
         return False
 
 
-class TransferAsDepositSerializer(serializers.ModelSerializer):
+class TransferAsDepositSerializer(CompanyInvoiceSerializer):
+    companies = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     deposit_date = serializers.DateField(source="transfer_date")
     source = serializers.SerializerMethodField()
     source_code = serializers.SerializerMethodField()
@@ -295,7 +318,7 @@ class TransferAsDepositSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Transfer
-        fields = PersonalDepositSerializer.Meta.fields
+        fields = [*PersonalDepositSerializer.Meta.fields, "bank"]
         read_only_fields = fields
 
     @staticmethod

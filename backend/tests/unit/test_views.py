@@ -553,6 +553,19 @@ class TestTransferViewSet:
         assert response.data["has_transfer_file"] is True
 
 
+class TestTransferCompanies:
+    def test_set_and_clear(self, admin_client, bank, company):
+        payload = {"transfer_date": "2026-01-02", "bank": str(bank.id), "amount_brl": "5890.00"}
+        filled = {**payload, "companies": [str(company.id)], "invoice_number": "2026-1"}
+        created = admin_client.post("/api/v1/transfers/", filled, format="multipart")
+        assert created.status_code == 201
+        assert (created.data["company_label"], created.data["invoice_number"]) == ("TestCompany", "2026-1")
+        assert created.data["currency_code"] == "BRL"
+        updated = admin_client.put(f"/api/v1/transfers/{created.data['id']}/", payload, format="multipart")
+        assert updated.status_code == 200
+        assert (updated.data["companies"], updated.data["company_label"]) == ([], "")
+
+
 # --- Transfer File View ---
 
 

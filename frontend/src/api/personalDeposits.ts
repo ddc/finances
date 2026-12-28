@@ -4,7 +4,8 @@ import type { PersonalDeposit, PersonalDepositSource } from "../types";
 const buildForm = (deposit: Partial<PersonalDeposit>, depositFile?: File): FormData => {
   const formData = new FormData();
   Object.entries(deposit).forEach(([key, value]) => {
-    if (value !== null && value !== undefined) formData.append(key, String(value));
+    if (Array.isArray(value)) value.forEach((item) => formData.append(key, String(item)));
+    else if (value !== null && value !== undefined) formData.append(key, String(value));
   });
   if (depositFile) formData.append("deposit_file", depositFile);
   return formData;
