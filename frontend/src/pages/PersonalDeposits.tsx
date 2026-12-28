@@ -15,7 +15,7 @@ import StyledDataGrid from "../components/StyledDataGrid";
 import { useAuth } from "../hooks/useAuth";
 import { listPersonalDeposits, listPersonalDepositSources, createPersonalDeposit, updatePersonalDeposit, deletePersonalDeposit } from "../api/personalDeposits";
 import { listCompanies } from "../api/lookups";
-import { updateTransfer } from "../api/transfers";
+import { deleteTransfer, updateTransfer } from "../api/transfers";
 import DataGridExport from "../components/DataGridExport";
 import { MonthFilter, YearFilter } from "../components/PageFilters";
 import DeleteDialog from "../components/DeleteDialog";
@@ -55,6 +55,7 @@ export default function PersonalDeposits() {
   const [form, setForm] = useState(EMPTY_FORM());
   const [submitted, setSubmitted] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const deletingTransfer = rows.some((r) => r.id === deleteId && r.from_transfer);
   const [depositFile, setDepositFile] = useState<File | null>(null);
 
   useEffect(() => { void listPersonalDepositSources().then(setSources); }, []);
@@ -122,7 +123,7 @@ export default function PersonalDeposits() {
 
   const handleDelete = async () => {
     if (deleteId) {
-      await deletePersonalDeposit(deleteId);
+      await (deletingTransfer ? deleteTransfer : deletePersonalDeposit)(deleteId);
       setDeleteId(null);
       load();
     }
@@ -160,7 +161,7 @@ export default function PersonalDeposits() {
           {isAdmin && (
             <IconButton size="small" title={t("common.edit")} onClick={() => handleOpen(params.row)}><Edit fontSize="small" /></IconButton>
           )}
-          {isAdmin && !params.row.from_transfer && (
+          {isAdmin && (
             <IconButton size="small" title={t("common.delete")} color="error" onClick={() => setDeleteId(params.row.id)}><Delete fontSize="small" /></IconButton>
           )}
         </>
@@ -292,7 +293,7 @@ export default function PersonalDeposits() {
 
       <DeleteDialog
         open={Boolean(deleteId)}
-        message={t("deleteConfirm.deposit")}
+        message={t(deletingTransfer ? "deleteConfirm.transfer" : "deleteConfirm.deposit")}
         onClose={() => setDeleteId(null)}
         onConfirm={handleDelete}
       />

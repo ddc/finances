@@ -833,12 +833,12 @@ describe("Personal pages", () => {
     await waitFor(() => expect(mockListExpenses).toHaveBeenCalledWith(expect.anything(), "COMPANY"));
   });
 
-  it("shows transfers as deposits without delete", async () => {
+  it("shows transfers as deposits", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     render(<Wrapper><PersonalDeposits /></Wrapper>);
     expect(await screen.findAllByTitle("Receipt")).toHaveLength(2);
     expect(screen.getAllByTitle("Edit")).toHaveLength(2);
-    expect(screen.getAllByTitle("Delete")).toHaveLength(1);
+    expect(screen.getAllByTitle("Delete")).toHaveLength(2);
     for (const button of screen.getAllByTitle("Receipt")) fireEvent.click(button);
     expect(open.mock.calls.map((c) => c[0])).toEqual(["/api/v1/transfers/t1/file/", "/api/v1/personal/deposits/pd1/file/"]);
     open.mockRestore();
@@ -868,9 +868,21 @@ describe("Personal pages", () => {
     await waitFor(() => expect(mockUpdatePersonalDeposit).toHaveBeenCalledWith("pd1", expect.objectContaining({ description: "Refund" }), undefined));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-    fireEvent.click(screen.getByTitle("Delete"));
+    fireEvent.click(screen.getAllByTitle("Delete")[1]);
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(mockDeletePersonalDeposit).toHaveBeenCalledWith("pd1"));
+  });
+
+  it("deletes the transfer when deleting a personal account deposit", async () => {
+    mockDeleteTransfer.mockClear();
+    mockDeletePersonalDeposit.mockClear();
+    render(<Wrapper><PersonalDeposits /></Wrapper>);
+    fireEvent.click((await screen.findAllByTitle("Delete"))[0]);
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText("Are you sure you want to delete this transfer?")).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(mockDeleteTransfer).toHaveBeenCalledWith("t1"));
+    expect(mockDeletePersonalDeposit).not.toHaveBeenCalled();
   });
 
   it("updates the transfer when editing a personal account deposit", async () => {

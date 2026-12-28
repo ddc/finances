@@ -234,7 +234,7 @@ class PersonalDashboardView(APIView):
 
 
 class ExpenseViewSet(LoggingModelViewSet):
-    queryset = Expense.objects.all().order_by("-expense_date")
+    queryset = Expense.objects.all().order_by("expense_date")
     serializer_class = ExpenseSerializer
     permission_classes = [IsAdminOrReadOnly]
 
@@ -275,7 +275,7 @@ class ExpenseViewSet(LoggingModelViewSet):
 
 
 class DepositViewSet(LoggingModelViewSet):
-    queryset = Deposit.objects.all().order_by("-deposit_date")
+    queryset = Deposit.objects.all().order_by("deposit_date")
     serializer_class = DepositSerializer
     permission_classes = [IsAdminOrReadOnly]
 
@@ -313,7 +313,7 @@ class DepositViewSet(LoggingModelViewSet):
 
 
 class TransferViewSet(LoggingModelViewSet):
-    queryset = Transfer.objects.select_related("bank").prefetch_related("companies").order_by("-transfer_date")
+    queryset = Transfer.objects.select_related("bank").prefetch_related("companies").order_by("transfer_date")
     serializer_class = TransferSerializer
     permission_classes = [IsAdminOrReadOnly]
 
@@ -361,7 +361,7 @@ class ExpenseSubCategoryViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class PersonalExpenseViewSet(ExpenseViewSet):
-    queryset = PersonalExpense.objects.select_related("category", "sub_category").order_by("-expense_date")
+    queryset = PersonalExpense.objects.select_related("category", "sub_category").order_by("expense_date")
     serializer_class = PersonalExpenseSerializer
 
 
@@ -383,7 +383,7 @@ class PersonalDepositSourceViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class PersonalDepositViewSet(LoggingModelViewSet):
-    queryset = PersonalDeposit.objects.select_related("source").prefetch_related("companies").order_by("-deposit_date")
+    queryset = PersonalDeposit.objects.select_related("source").prefetch_related("companies").order_by("deposit_date")
     serializer_class = PersonalDepositSerializer
     permission_classes = [IsAdminOrReadOnly]
 
@@ -419,7 +419,7 @@ class PersonalDepositViewSet(LoggingModelViewSet):
             )
             transfers = without_file_contents(transfers, Transfer.FILE_FIELDS)
             rows += TransferAsDepositSerializer(transfers, many=True).data
-        return Response(sorted(rows, key=lambda row: row["deposit_date"], reverse=True))
+        return Response(sorted(rows, key=lambda row: row["deposit_date"]))
 
 
 class CurrencyViewSet(viewsets.ReadOnlyModelViewSet):
@@ -441,7 +441,7 @@ class BankViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class NfeSampleViewSet(LoggingModelViewSet):
-    queryset = NfeSample.objects.all().order_by("-created_at")
+    queryset = NfeSample.objects.all().order_by("created_at")
     serializer_class = NfeSerializer
     permission_classes = [IsAdminOrReadOnly]
 
