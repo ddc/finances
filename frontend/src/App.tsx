@@ -28,7 +28,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<"light" | "dark">(
-    () => (localStorage.getItem("themeMode") as "light" | "dark") || "light"
+    () => (localStorage.getItem("themeMode") as "light" | "dark") || "dark"
   );
 
   const theme = useMemo(() => buildTheme(mode), [mode]);

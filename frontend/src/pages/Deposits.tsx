@@ -10,6 +10,7 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import type { GridColDef } from "@mui/x-data-grid";
 import CurrencyField from "../components/CurrencyField";
+import FileButton from "../components/FileButton";
 import StyledDataGrid from "../components/StyledDataGrid";
 import { useAuth } from "../hooks/useAuth";
 import { listDeposits, createDeposit, updateDeposit, deleteDeposit } from "../api/deposits";
@@ -228,26 +229,22 @@ export default function Deposits() {
 
   const renderActions = (params: { row: Deposit }) => (
     <>
-      {params.row.has_nfe_file && (
-        <IconButton size="small" title={t("deposits.nfeFile")} onClick={() => window.open(`/api/v1/deposits/${params.row.id}/file/nfe/`, "_blank")}>
-          <Description fontSize="small" color="info" />
-        </IconButton>
-      )}
-      {params.row.has_invoice_file && (
-        <IconButton size="small" title={t("deposits.invoiceFile")} onClick={() => window.open(`/api/v1/deposits/${params.row.id}/file/invoice/`, "_blank")}>
-          <Receipt fontSize="small" color="success" />
-        </IconButton>
-      )}
-      {params.row.has_transaction_file && (
-        <IconButton size="small" title={t("deposits.transactionFile")} onClick={() => window.open(`/api/v1/deposits/${params.row.id}/file/transaction/`, "_blank")}>
-          <AccountBalance fontSize="small" color="warning" />
-        </IconButton>
-      )}
-      {params.row.has_conversion_file && (
-        <IconButton size="small" title={t("deposits.conversionFile")} onClick={() => window.open(`/api/v1/deposits/${params.row.id}/file/conversion/`, "_blank")}>
-          <SwapHoriz fontSize="small" color="primary" />
-        </IconButton>
-      )}
+      <FileButton
+        available={params.row.has_nfe_file} title={t("deposits.nfeFile")} icon={Description} color="info"
+        url={`/api/v1/deposits/${params.row.id}/file/nfe/`}
+      />
+      <FileButton
+        available={params.row.has_invoice_file} title={t("deposits.invoiceFile")} icon={Receipt} color="success"
+        url={`/api/v1/deposits/${params.row.id}/file/invoice/`}
+      />
+      <FileButton
+        available={params.row.has_transaction_file} title={t("deposits.transactionFile")} icon={AccountBalance} color="warning"
+        url={`/api/v1/deposits/${params.row.id}/file/transaction/`}
+      />
+      <FileButton
+        available={params.row.has_conversion_file} title={t("deposits.conversionFile")} icon={SwapHoriz} color="primary"
+        url={`/api/v1/deposits/${params.row.id}/file/conversion/`}
+      />
       {isAdmin && (
         <>
           <IconButton size="small" title={t("common.edit")} onClick={() => handleOpen(params.row)}><Edit fontSize="small" /></IconButton>
