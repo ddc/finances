@@ -7,7 +7,7 @@ from core.models import (
     PersonalExpenseSubCategory,
     Transfer,
 )
-from datetime import date
+from datetime import date, time
 from decimal import Decimal
 
 pytestmark = pytest.mark.django_db
@@ -111,6 +111,21 @@ class TestPersonalDeposits:
             ("Acme + TestCompany", "1 + 2", "BRL"),
         ]
         assert str(rows[1]["bank"]) == str(transfer.bank_id)
+
+    def test_time_is_optional_and_can_be_cleared(self, admin_client, source):
+        created = self._create(admin_client, source, deposit_time="15:39:39").data
+        assert created["deposit_time"] == "15:39:39"
+        assert self._create(admin_client, source).data["deposit_time"] is None
+        payload = {"deposit_date": "2026-01-03", "source": str(source.id), "amount": "50.00", "deposit_time": ""}
+        updated = admin_client.put(BASE + f"deposits/{created['id']}/", payload, format="multipart")
+        assert updated.data["deposit_time"] is None
+
+    def test_same_day_is_ordered_by_time(self, admin_client, source, transfer):
+        Transfer.objects.filter(pk=transfer.pk).update(transfer_date=date(2026, 1, 3), transfer_time=time(10, 0))
+        for value in ("18:30:00", "08:15:00"):
+            self._create(admin_client, source, deposit_time=value)
+        rows = admin_client.get(BASE + "deposits/").data
+        assert [r["deposit_time"] for r in rows] == ["08:15:00", "10:00:00", "18:30:00"]
 
     def test_transfer_cannot_be_changed_here(self, admin_client, transfer):
         assert admin_client.delete(BASE + f"deposits/{transfer.id}/").status_code == 404
