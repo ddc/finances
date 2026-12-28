@@ -90,8 +90,8 @@ class TestPersonalDeposits:
         created = self._create(admin_client, source, deposit_file=_pdf("in.pdf")).data
         rows = admin_client.get(BASE + "deposits/?year=2026&month=1").data
         assert [(r["id"], r["source_code"], r["from_transfer"], r["amount"], r["has_deposit_file"]) for r in rows] == [
-            (str(transfer.id), "COMPANY_TRANSFER", True, "700.00", True),
             (created["id"], "OTHER", False, "50.00", True),
+            (str(transfer.id), "COMPANY_TRANSFER", True, "700.00", True),
         ]
         assert admin_client.get(BASE + "deposits/?year=2025").data == []
 
@@ -107,10 +107,10 @@ class TestPersonalDeposits:
         self._create(admin_client, source, companies=[str(company.id)], invoice_number="7")
         rows = admin_client.get(BASE + "deposits/").data
         assert [(r["company_label"], r["invoice_number"], r["currency_code"]) for r in rows] == [
-            ("Acme + TestCompany", "1 + 2", "BRL"),
             ("TestCompany", "7", "BRL"),
+            ("Acme + TestCompany", "1 + 2", "BRL"),
         ]
-        assert str(rows[0]["bank"]) == str(transfer.bank_id)
+        assert str(rows[1]["bank"]) == str(transfer.bank_id)
 
     def test_transfer_cannot_be_changed_here(self, admin_client, transfer):
         assert admin_client.delete(BASE + f"deposits/{transfer.id}/").status_code == 404

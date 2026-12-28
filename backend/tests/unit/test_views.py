@@ -1,6 +1,14 @@
 import io
 import pytest
-from core.models import Deposit, Expense, ExpenseCategory, ExpenseSubCategory, Transfer
+from core.models import (
+    Deposit,
+    Expense,
+    ExpenseCategory,
+    ExpenseSubCategory,
+    PersonalExpense,
+    PersonalExpenseCategory,
+    Transfer,
+)
 from datetime import date
 from decimal import Decimal
 from rest_framework.test import APIClient
@@ -611,3 +619,34 @@ class TestNfeSampleViewSet:
         admin_client.post("/api/v1/nfe-samples/", {"description": "Test", "body": "<xml/>"})
         response = admin_client.get("/api/v1/nfe-samples/?year=2026&month=1")
         assert response.status_code == 200
+
+
+class TestListOrder:
+    def _months(self, client, model, url, field, **values):
+        for month in (12, 1, 6):
+            model.objects.create(**{field: date(2025, month, 1)}, amount_brl=Decimal("10"), **values)
+        return [row[field][5:7] for row in client.get(url + "?year=2025").data]
+
+    def test_deposits_oldest_first(self, admin_client, admin_user, company, currency):
+        values = {"company": company, "currency": currency, "amount_foreign": Decimal("2"), "created_by": admin_user}
+        assert self._months(admin_client, Deposit, "/api/v1/deposits/", "deposit_date", **values) == ["01", "06", "12"]
+
+    def test_transfers_oldest_first(self, admin_client, admin_user, bank):
+        values = {"bank": bank, "created_by": admin_user}
+        assert self._months(admin_client, Transfer, "/api/v1/transfers/", "transfer_date", **values) == [
+            "01",
+            "06",
+            "12",
+        ]
+
+    @pytest.mark.parametrize("prefix", ["", "personal/"])
+    def test_expenses_oldest_first(self, admin_client, admin_user, expense_category, prefix):
+        category = expense_category
+        model = Expense
+        if prefix:
+            model = PersonalExpense
+            category = PersonalExpenseCategory.objects.create(code="HOUSING", label="Housing")
+        for month in (12, 1, 6):
+            model.objects.create(expense_date=date(2025, month, 1), amount=10, category=category, created_by=admin_user)
+        rows = admin_client.get(f"/api/v1/{prefix}expenses/?year=2025").data
+        assert [row["expense_date"][5:7] for row in rows] == ["01", "06", "12"]
