@@ -93,6 +93,10 @@ export interface Transfer {
   bank: string;
   bank_code: string;
   bank_label: string;
+  companies: string[];
+  company_label: string;
+  invoice_number: string;
+  currency_code: string;
   amount_brl: number;
   description: string;
   has_transfer_file: boolean;
@@ -113,6 +117,11 @@ export interface PersonalDeposit {
   source: string | null;
   source_code: string;
   source_label: string;
+  bank?: string;
+  companies: string[];
+  company_label: string;
+  invoice_number: string;
+  currency_code: string;
   amount: number;
   description: string;
   has_deposit_file: boolean;

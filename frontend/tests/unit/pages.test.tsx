@@ -65,13 +65,14 @@ vi.mock("../../src/api/deposits", () => ({
 
 const mockListTransfers = vi.fn();
 const mockCreateTransfer = vi.fn().mockResolvedValue({ id: "t2" });
+const mockUpdateTransfer = vi.fn().mockResolvedValue({ id: "t1" });
 const mockDeleteTransfer = vi.fn().mockResolvedValue(undefined);
 
 // noinspection JSUnusedGlobalSymbols
 vi.mock("../../src/api/transfers", () => ({
   listTransfers: (...args: unknown[]) => mockListTransfers(...args),
   createTransfer: (...args: unknown[]) => mockCreateTransfer(...args),
-  updateTransfer: vi.fn().mockResolvedValue({ id: "t1" }),
+  updateTransfer: (...args: unknown[]) => mockUpdateTransfer(...args),
   deleteTransfer: (...args: unknown[]) => mockDeleteTransfer(...args),
 }));
 
@@ -158,6 +159,7 @@ const DEPOSIT_ROW = {
 const TRANSFER_ROW = {
   id: "t1", transfer_date: "2026-01-02", bank: "b1",
   bank_code: "SANTANDER", bank_label: "Santander", amount_brl: 5890,
+  companies: ["co1"], company_label: "Deel", invoice_number: "2026-1", currency_code: "BRL",
   description: "", has_transfer_file: true, created_by: "admin",
   created_at: "2026-01-02", updated_at: "2026-01-02",
 };
@@ -787,12 +789,14 @@ describe("Dashboard page", () => {
 
 const PERSONAL_DEPOSIT_ROWS = [
   {
-    id: "t1", deposit_date: "2026-01-10", source: null, source_code: "COMPANY_TRANSFER", source_label: "Santander",
+    id: "t1", deposit_date: "2026-01-10", source: null, source_code: "COMPANY_TRANSFER", source_label: "Santander", bank: "b1",
+    companies: ["co1"], company_label: "Deel", invoice_number: "2026-1", currency_code: "BRL",
     amount: 700, description: "", has_deposit_file: true, from_transfer: true,
     created_by: "admin", created_at: "2026-01-10", updated_at: "2026-01-10",
   },
   {
     id: "pd1", deposit_date: "2026-01-03", source: "so1", source_code: "OTHER", source_label: "Other",
+    companies: [], company_label: "", invoice_number: "", currency_code: "BRL",
     amount: 50, description: "Refund", has_deposit_file: true, from_transfer: false,
     created_by: "admin", created_at: "2026-01-03", updated_at: "2026-01-03",
   },
@@ -829,11 +833,11 @@ describe("Personal pages", () => {
     await waitFor(() => expect(mockListExpenses).toHaveBeenCalledWith(expect.anything(), "COMPANY"));
   });
 
-  it("shows transfers as deposits without edit or delete", async () => {
+  it("shows transfers as deposits without delete", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     render(<Wrapper><PersonalDeposits /></Wrapper>);
     expect(await screen.findAllByTitle("Receipt")).toHaveLength(2);
-    expect(screen.getAllByTitle("Edit")).toHaveLength(1);
+    expect(screen.getAllByTitle("Edit")).toHaveLength(2);
     expect(screen.getAllByTitle("Delete")).toHaveLength(1);
     for (const button of screen.getAllByTitle("Receipt")) fireEvent.click(button);
     expect(open.mock.calls.map((c) => c[0])).toEqual(["/api/v1/transfers/t1/file/", "/api/v1/personal/deposits/pd1/file/"]);
@@ -844,7 +848,7 @@ describe("Personal pages", () => {
     render(<Wrapper><PersonalDeposits /></Wrapper>);
     await screen.findAllByTitle("Receipt");
     fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
-    fireEvent.click(await screen.findByRole("option", { name: "Company" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Personal Account" }));
     await waitFor(() => expect(mockListPersonalDeposits).toHaveBeenLastCalledWith(expect.objectContaining({ source: "COMPANY_TRANSFER" })));
   });
 
@@ -858,7 +862,7 @@ describe("Personal pages", () => {
     await waitFor(() => expect(mockCreatePersonalDeposit).toHaveBeenCalledWith(expect.objectContaining({ source: "so1", amount: 50 }), undefined));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-    fireEvent.click(screen.getByTitle("Edit"));
+    fireEvent.click(screen.getAllByTitle("Edit")[1]);
     expect(within(await screen.findByRole("dialog")).getByText(/Current: Receipt uploaded/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Save"));
     await waitFor(() => expect(mockUpdatePersonalDeposit).toHaveBeenCalledWith("pd1", expect.objectContaining({ description: "Refund" }), undefined));
@@ -867,6 +871,28 @@ describe("Personal pages", () => {
     fireEvent.click(screen.getByTitle("Delete"));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(mockDeletePersonalDeposit).toHaveBeenCalledWith("pd1"));
+  });
+
+  it("updates the transfer when editing a personal account deposit", async () => {
+    render(<Wrapper><PersonalDeposits /></Wrapper>);
+    fireEvent.click((await screen.findAllByTitle("Edit"))[0]);
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.change(dialog.getByRole("textbox", { name: "Invoice #" }), { target: { value: "2026-2" } });
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(mockUpdateTransfer).toHaveBeenCalledWith("t1", {
+      transfer_date: "2026-01-10", bank: "b1", companies: ["co1"], invoice_number: "2026-2", amount_brl: 700, description: "",
+    }, undefined));
+    expect(mockUpdatePersonalDeposit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["transfers", Transfers, ["Transfer Date", "Company", "Invoice #", "Bank", "Currency", "Description", "Amount", "Actions"]],
+    ["personal deposits", PersonalDeposits, ["Deposit Date", "Source", "Company", "Invoice #", "Currency", "Description", "Amount", "Actions"]],
+  ])("orders the %s columns", async (_name, Page, expected) => {
+    render(<Wrapper><Page /></Wrapper>);
+    const headers = (await screen.findAllByRole("columnheader")).map((h) => h.textContent);
+    expect(headers).toEqual(expected.slice(0, headers.length));
+    expect(headers.length).toBeGreaterThan(2);
   });
 
   it("shows personal totals without a balance", async () => {

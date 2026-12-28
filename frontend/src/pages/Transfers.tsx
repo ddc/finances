@@ -9,25 +9,28 @@ import { useTranslation } from "react-i18next";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import type { GridColDef } from "@mui/x-data-grid";
+import CompanyInvoiceFields from "../components/CompanyInvoiceFields";
 import CurrencyField from "../components/CurrencyField";
 import StyledDataGrid from "../components/StyledDataGrid";
 import { useAuth } from "../hooks/useAuth";
 import { listTransfers, createTransfer, updateTransfer, deleteTransfer } from "../api/transfers";
-import { listBanks } from "../api/lookups";
+import { listBanks, listCompanies } from "../api/lookups";
 import DataGridExport from "../components/DataGridExport";
 import { MonthFilter, YearFilter } from "../components/PageFilters";
 import DeleteDialog from "../components/DeleteDialog";
 import PageHeader from "../components/PageHeader";
 import PieCard from "../components/PieCard";
-import type { Transfer, BankOption } from "../types";
+import type { Transfer, BankOption, CompanyOption } from "../types";
 import CurrencyFlag from "../components/CurrencyFlag";
 import { DYNAMIC_COLORS } from "../utils/chartColors";
-import { sortOptionsOtherLast } from "../utils/i18nHelpers";
+import { companyNames, sortOptionsOtherLast } from "../utils/i18nHelpers";
 
 const today = () => new Date().toISOString().split("T")[0];
 const EMPTY_FORM = () => ({
   transfer_date: today(),
   bank: "" as string,
+  companies: [] as string[],
+  invoice_number: "",
   amount_brl: "",
   description: "",
 });
@@ -40,6 +43,7 @@ export default function Transfers() {
   const { isAdmin } = useAuth();
   const [rows, setRows] = useState<Transfer[]>([]);
   const [banks, setBanks] = useState<BankOption[]>([]);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [yearFilter, setYearFilter] = useState(String(new Date().getFullYear()));
   const [monthFilter, setMonthFilter] = useState("");
   const [bankFilter, setBankFilter] = useState("");
@@ -51,6 +55,7 @@ export default function Transfers() {
   const [transferFile, setTransferFile] = useState<File | null>(null);
 
   useEffect(() => { void listBanks().then(setBanks); }, []);
+  useEffect(() => { void listCompanies().then(setCompanies); }, []);
 
   const load = useCallback(() => {
     const params: Record<string, string> = {};
@@ -68,6 +73,8 @@ export default function Transfers() {
       setForm({
         transfer_date: transfer.transfer_date,
         bank: transfer.bank,
+        companies: transfer.companies,
+        invoice_number: transfer.invoice_number,
         amount_brl: String(transfer.amount_brl),
         description: transfer.description || "",
       });
@@ -87,6 +94,8 @@ export default function Transfers() {
     const payload = {
       transfer_date: form.transfer_date,
       bank: form.bank,
+      companies: form.companies,
+      invoice_number: form.invoice_number,
       amount_brl: Number(form.amount_brl),
       description: form.description,
     };
@@ -115,9 +124,12 @@ export default function Transfers() {
 
   const columns: GridColDef[] = [
     { field: "transfer_date", headerName: t("transfers.transferDate"), flex: 1 },
+    { field: "company_label", headerName: t("deposits.company"), flex: 1.2, valueGetter: (_value, row: Transfer) => companyNames(t, companies, row.companies, row.company_label) },
+    { field: "invoice_number", headerName: t("deposits.invoiceNumber"), flex: 0.8 },
     { field: "bank_label", headerName: t("transfers.bank"), flex: 1, valueGetter: (_value, row: Transfer) => bankName(row.bank_code, row.bank_label) },
-    { field: "amount_brl", headerName: t("transfers.amountBrl"), flex: 1, type: "number", valueFormatter: (value: number) => formatNumber(Number(value)) },
+    { field: "currency_code", headerName: t("deposits.currency"), flex: 0.6, minWidth: 110 },
     { field: "description", headerName: t("transfers.description"), flex: 2 },
+    { field: "amount_brl", headerName: t("transfers.amount"), flex: 1, type: "number", valueFormatter: (value: number) => formatNumber(Number(value)) },
     {
       field: "actions",
       headerName: t("common.actions"),
@@ -222,6 +234,10 @@ export default function Transfers() {
             value={form.transfer_date ? dayjs(form.transfer_date) : null}
             onChange={(v) => setForm({ ...form, transfer_date: v ? v.format("YYYY-MM-DD") : "" })}
             slotProps={{ textField: { required: true, error: submitted && !form.transfer_date } }}
+          />
+          <CompanyInvoiceFields
+            companies={companies} selected={form.companies} invoiceNumber={form.invoice_number}
+            onChange={(changes) => setForm({ ...form, ...changes })}
           />
           <FormControl fullWidth required error={submitted && !form.bank}>
             <InputLabel>{t("transfers.bank")}</InputLabel>

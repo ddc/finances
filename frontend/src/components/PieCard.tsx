@@ -46,7 +46,7 @@ export default function PieCard({ title, slices, formatValue, mb = 0 }: PieCardP
         <Typography variant="h6" gutterBottom>{title}</Typography>
         {slices.length > 0 ? (
           <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
-            <Box sx={{ flex: "1 1 220px", minWidth: 0, height: CHART_HEIGHT }}>
+            <Box sx={{ flex: "1 1 180px", minWidth: 0, height: CHART_HEIGHT }}>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -84,7 +84,7 @@ export default function PieCard({ title, slices, formatValue, mb = 0 }: PieCardP
                 component="table"
                 sx={{
                   borderCollapse: "collapse",
-                  fontSize: 12,
+                  fontSize: 14,
                   "& th": { fontWeight: 500, color: "primary.main", cursor: "pointer", whiteSpace: "nowrap", userSelect: "none" },
                   "& th, & td": { px: 1, py: 0.5, textAlign: "right", borderBottom: 1, borderColor: "divider" },
                   "& th:first-of-type, & td:first-of-type": { textAlign: "left" },

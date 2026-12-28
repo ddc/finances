@@ -1,6 +1,7 @@
 import io
 import pytest
 from core.models import (
+    Company,
     PersonalDepositSource,
     PersonalExpenseCategory,
     PersonalExpenseSubCategory,
@@ -99,6 +100,17 @@ class TestPersonalDeposits:
         self._create(admin_client, source)
         rows = admin_client.get(BASE + "deposits/?source=" + code).data
         assert [r["from_transfer"] for r in rows] == expected
+
+    def test_list_reports_companies_invoice_and_currency(self, admin_client, source, transfer, company):
+        transfer.companies.add(company, Company.objects.create(code="ACME", label="Acme"))
+        Transfer.objects.filter(pk=transfer.pk).update(invoice_number="1 + 2")
+        self._create(admin_client, source, companies=[str(company.id)], invoice_number="7")
+        rows = admin_client.get(BASE + "deposits/").data
+        assert [(r["company_label"], r["invoice_number"], r["currency_code"]) for r in rows] == [
+            ("Acme + TestCompany", "1 + 2", "BRL"),
+            ("TestCompany", "7", "BRL"),
+        ]
+        assert str(rows[0]["bank"]) == str(transfer.bank_id)
 
     def test_transfer_cannot_be_changed_here(self, admin_client, transfer):
         assert admin_client.delete(BASE + f"deposits/{transfer.id}/").status_code == 404
