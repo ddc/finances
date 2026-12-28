@@ -124,6 +124,7 @@ export default {
       INSURANCE: "Seguro",
       TAXES: "Imposto",
       FINES: "Multa",
+      PARKING: "Estacionamento",
       MEDICAL: "Médico",
       DENTAL: "Dentista",
       HEALTH_PLAN: "Plano de Saúde",

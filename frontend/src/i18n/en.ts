@@ -124,6 +124,7 @@ export default {
       INSURANCE: "Insurance",
       TAXES: "Taxes",
       FINES: "Fines",
+      PARKING: "Parking",
       MEDICAL: "Medical",
       DENTAL: "Dental",
       HEALTH_PLAN: "Health Plan",
