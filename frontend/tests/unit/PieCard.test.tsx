@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
+import i18n from "i18next";
 import PieCard from "../../src/components/PieCard";
 
 const SLICES = [
@@ -49,6 +50,18 @@ describe("PieCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Car" }));
     rerender(<PieCard title="Expenses" slices={SLICES.slice(1)} formatValue={String} />);
     expect(cells().map((row) => row[2])).toEqual(["75.0%", "25.0%"]);
+  });
+
+  it("shows the percent header and decimal comma in pt-BR", async () => {
+    const previous = i18n.language;
+    await act(async () => { await i18n.changeLanguage("pt-BR"); });
+    try {
+      renderCard();
+      expect(screen.getByText("Porcentagem")).toBeInTheDocument();
+      expect(cells().map((row) => row[2])).toEqual(["60,0%", "20,0%", "20,0%"]);
+    } finally {
+      await act(async () => { await i18n.changeLanguage(previous); });
+    }
   });
 
   it("shows the empty text without slices", () => {
