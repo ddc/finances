@@ -63,7 +63,7 @@ WATER = "Water"
 GAS = "Gas"
 INTERNET = "Internet"
 CONDOMINIUM = "Condominium"
-PROPERTY_TAX = "Property Tax"
+TAXES = "Taxes"
 
 [personal_categories.CAR]
 label = "Car"
