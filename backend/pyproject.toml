@@ -67,6 +67,7 @@ test-backend-unit.sequence = [
   { shell = "uv run coverage run --append -m pytest tests/unit" },
   { shell = "uv run coverage report" },
   { shell = "mkdir -p ../coverage-reports && uv run coverage xml" },
+  { shell = "rm -rf ../coverage-reports" },
 ]
 test-backend-integration.sequence = [
   { shell = "uv run coverage run --append -m pytest tests/integration" },
@@ -81,7 +82,10 @@ update-backend.shell = "uv lock --upgrade && uv sync --all-extras --all-groups"
 migration-backend = "uv run --frozen python manage.py migrate"
 # --- Frontend ---
 linter-frontend.shell = "cd ../frontend && bun run lint"
-test-frontend.shell = "cd ../frontend && bunx vitest run tests/unit --coverage"
+test-frontend.sequence = [
+  { shell = "cd ../frontend && bunx vitest run tests/unit --coverage" },
+  { shell = "rm -rf ../coverage-reports" },
+]
 test-frontend-integration.shell = "cd ../frontend && bunx vitest run tests/integration"
 sync-version = "python3 -c \"import tomllib,json,pathlib; v=tomllib.load(open('pyproject.toml','rb'))['project']['version']; p=pathlib.Path('../frontend/package.json'); d=json.loads(p.read_text()); d['version']=v; p.write_text(json.dumps(d,indent=2)+'\\n'); print('Synced version: '+v)\""
 update-frontend.shell = "cd ../frontend && bun update && bun run build"
