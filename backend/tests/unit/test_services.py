@@ -1,7 +1,7 @@
 import pytest
 from core.services.dashboard import get_dashboard_data, get_personal_dashboard_data
 from core.services.ptax import get_ptax_rate
-from datetime import date
+from datetime import date, time
 from decimal import Decimal
 from django.contrib.auth.models import User
 from tests.conftest import TEST_USER_PASSWORD
@@ -110,3 +110,37 @@ class TestDashboardService:
         assert personal["monthly"] == [{"month": 1, "deposits_brl": Decimal("750"), "expenses_brl": Decimal("30")}]
         assert [a["description"] for a in personal["recent_activity"]] == ["Housing", "TestBank", "Other"]
         assert get_dashboard_data(2026)["summary"]["total_expenses_brl"] == Decimal("100")
+
+    def test_recent_activity_sorts_same_day_entries_by_time(self):
+        user = User.objects.create_user(username="testuser", password=TEST_USER_PASSWORD)
+        source = PersonalDepositSource.objects.create(code="OTHER", label="Other")
+        day = date(2026, 1, 4)
+        for label, transfer_time in (("Morning", time(9)), ("Untimed", None), ("Evening", time(20))):
+            bank = Bank.objects.create(code=label.upper(), label=label)
+            Transfer.objects.create(
+                transfer_date=day, transfer_time=transfer_time, bank=bank, amount_brl=Decimal("1"), created_by=user
+            )
+        PersonalDeposit.objects.create(
+            deposit_date=day, deposit_time=time(12), source=source, amount=Decimal("1"), created_by=user
+        )
+
+        company = get_dashboard_data(2026)["recent_activity"]
+        personal = get_personal_dashboard_data(2026)["recent_activity"]
+
+        assert [a["description"] for a in company] == ["Evening", "Morning", "Untimed"]
+        assert [a["description"] for a in personal] == ["Evening", "Other", "Morning", "Untimed"]
+        assert set(company[0]) == set(personal[0]) == {"type", "description", "amount_brl", "date"}
+
+    def test_recent_activity_limit_keeps_timed_transfers(self):
+        user = User.objects.create_user(username="testuser", password=TEST_USER_PASSWORD)
+        bank = Bank.objects.create(code="UNTIMED", label="Untimed")
+        timed = Bank.objects.create(code="TIMED", label="Timed")
+        day = date(2026, 1, 4)
+        for _ in range(30):
+            Transfer.objects.create(transfer_date=day, bank=bank, amount_brl=Decimal("1"), created_by=user)
+        Transfer.objects.create(
+            transfer_date=day, transfer_time=time(8), bank=timed, amount_brl=Decimal("1"), created_by=user
+        )
+
+        assert get_dashboard_data(2026)["recent_activity"][0]["description"] == "Timed"
+        assert get_personal_dashboard_data(2026)["recent_activity"][0]["description"] == "Timed"

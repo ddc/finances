@@ -32,6 +32,10 @@ export function columnValues(rows: readonly GridValidRowModel[], column: GridCol
     .map(([text]) => text);
 }
 
+export function searchText(value: string): string {
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
 export function withoutFilter(filters: GridFilters, field: string): GridFilters {
   return Object.fromEntries(Object.entries(filters).filter(([key]) => key !== field));
 }

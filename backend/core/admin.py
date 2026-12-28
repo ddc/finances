@@ -16,36 +16,38 @@ from core.models import (
 )
 from django.contrib import admin
 
+LOOKUP_SEARCH_FIELDS = ("code__unaccent__icontains", "label__unaccent__icontains")
+
 
 @admin.register(ExpenseCategory, PersonalExpenseCategory)
 class ExpenseCategoryAdmin(admin.ModelAdmin):
     list_display = ("code", "label")
-    search_fields = ("code", "label")
+    search_fields = LOOKUP_SEARCH_FIELDS
 
 
 @admin.register(ExpenseSubCategory, PersonalExpenseSubCategory)
 class ExpenseSubCategoryAdmin(admin.ModelAdmin):
     list_display = ("parent", "code", "label")
     list_filter = ("parent",)
-    search_fields = ("code", "label")
+    search_fields = LOOKUP_SEARCH_FIELDS
 
 
 @admin.register(Currency)
 class CurrencyAdmin(admin.ModelAdmin):
     list_display = ("code", "label", "symbol")
-    search_fields = ("code", "label")
+    search_fields = LOOKUP_SEARCH_FIELDS
 
 
 @admin.register(Bank, PersonalDepositSource)
 class BankAdmin(admin.ModelAdmin):
     list_display = ("code", "label")
-    search_fields = ("code", "label")
+    search_fields = LOOKUP_SEARCH_FIELDS
 
 
 @admin.register(Company)
 class CompanyAdmin(admin.ModelAdmin):
     list_display = ("code", "label")
-    search_fields = ("code", "label")
+    search_fields = LOOKUP_SEARCH_FIELDS
 
 
 @admin.register(Expense, PersonalExpense)
@@ -77,7 +79,7 @@ class TransferAdmin(admin.ModelAdmin):
 @admin.register(NfeSample)
 class NfeSampleAdmin(admin.ModelAdmin):
     list_display = ("description", "created_by", "created_at")
-    search_fields = ("description", "body")
+    search_fields = ("description__unaccent__icontains", "body__unaccent__icontains")
 
 
 @admin.register(PersonalDeposit)

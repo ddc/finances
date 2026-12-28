@@ -45,6 +45,13 @@ services:
     environment:
       DOCKER_BUILDKIT: 1
       LOG_DIRECTORY: /app/logs
+    volumes:
+      - type: bind
+        source: ./seed.toml
+        target: /seed.toml
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - finances_network
     depends_on:

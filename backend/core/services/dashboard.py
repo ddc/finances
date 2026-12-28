@@ -1,9 +1,16 @@
 from core.models import Currency, Deposit, Expense, PersonalDeposit, PersonalExpense, Transfer
+from datetime import date, time
 from decimal import Decimal
 from django.conf import settings
-from django.db.models import QuerySet, Sum
+from django.db.models import F, QuerySet, Sum
 from django.db.models.functions import ExtractMonth
 from typing import Any
+
+
+def _latest_first(activity: list[tuple[date, time | None, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Return the 30 newest entries, untimed ones last within each day."""
+    ordered = sorted(activity, key=lambda entry: (entry[0], entry[1] or time.min), reverse=True)
+    return [item for _, _, item in ordered[:30]]
 
 
 def get_dashboard_data(year: int | None = None, month: int | None = None) -> dict[str, Any]:
@@ -73,41 +80,55 @@ def get_dashboard_data(year: int | None = None, month: int | None = None) -> dic
 
     recent_expenses = expense_qs.select_related("category").defer(*Expense.FILE_FIELDS).order_by("-expense_date")[:30]
     recent_deposits = deposit_qs.defer(*Deposit.FILE_FIELDS).order_by("-deposit_date")[:30]
-    recent_transfers = transfer_qs.select_related("bank").defer(*Transfer.FILE_FIELDS).order_by("-transfer_date")[:30]
+    recent_transfers = (
+        transfer_qs.select_related("bank")
+        .defer(*Transfer.FILE_FIELDS)
+        .order_by("-transfer_date", F("transfer_time").desc(nulls_last=True))[:30]
+    )
 
-    recent_activity = sorted(
+    recent_activity = _latest_first(
         [
             *[
-                {
-                    "type": "expense",
-                    "description": e.category.label,
-                    "amount_brl": e.amount,
-                    "date": str(e.expense_date),
-                }
+                (
+                    e.expense_date,
+                    None,
+                    {
+                        "type": "expense",
+                        "description": e.category.label,
+                        "amount_brl": e.amount,
+                        "date": str(e.expense_date),
+                    },
+                )
                 for e in recent_expenses
             ],
             *[
-                {
-                    "type": "deposit",
-                    "description": d.invoice_number,
-                    "amount_brl": d.amount_brl,
-                    "date": str(d.deposit_date),
-                }
+                (
+                    d.deposit_date,
+                    None,
+                    {
+                        "type": "deposit",
+                        "description": d.invoice_number,
+                        "amount_brl": d.amount_brl,
+                        "date": str(d.deposit_date),
+                    },
+                )
                 for d in recent_deposits
             ],
             *[
-                {
-                    "type": "transfer",
-                    "description": t.bank.label,
-                    "amount_brl": t.amount_brl,
-                    "date": str(t.transfer_date),
-                }
+                (
+                    t.transfer_date,
+                    t.transfer_time,
+                    {
+                        "type": "transfer",
+                        "description": t.bank.label,
+                        "amount_brl": t.amount_brl,
+                        "date": str(t.transfer_date),
+                    },
+                )
                 for t in recent_transfers
             ],
-        ],
-        key=lambda x: x["date"],
-        reverse=True,
-    )[:30]
+        ]
+    )
 
     settings.LOG.info(
         "Dashboard data: income_brl="
@@ -149,28 +170,33 @@ def get_personal_dashboard_data(year: int | None = None, month: int | None = Non
     """Build personal totals, counting company transfers as deposits."""
     settings.LOG.debug("Building personal dashboard data: year=" + str(year) + ", month=" + str(month))
     sources = [
-        ("deposit", PersonalDeposit, "deposit_date", "amount", "source"),
-        ("deposit", Transfer, "transfer_date", "amount_brl", "bank"),
-        ("expense", PersonalExpense, "expense_date", "amount", "category"),
+        ("deposit", PersonalDeposit, "deposit_date", "deposit_time", "amount", "source"),
+        ("deposit", Transfer, "transfer_date", "transfer_time", "amount_brl", "bank"),
+        ("expense", PersonalExpense, "expense_date", None, "amount", "category"),
     ]
     totals = {"deposit": Decimal("0"), "expense": Decimal("0")}
     months: dict[int, dict[str, Decimal]] = {}
     activity = []
-    for kind, model, date_field, amount_field, label_field in sources:
+    for kind, model, date_field, time_field, amount_field, label_field in sources:
         qs = _filter_period(model.objects.all(), date_field, year, month)
         rows = qs.annotate(month=ExtractMonth(date_field)).values("month").annotate(total=Sum(amount_field))
         for row in rows.order_by("month"):
             totals[kind] += row["total"]
             entry = months.setdefault(row["month"], {"deposit": Decimal("0"), "expense": Decimal("0")})
             entry[kind] += row["total"]
-        recent = qs.defer(*model.FILE_FIELDS).select_related(label_field).order_by("-" + date_field)[:30]
+        ordering = ["-" + date_field, *([F(time_field).desc(nulls_last=True)] if time_field else [])]
+        recent = qs.defer(*model.FILE_FIELDS).select_related(label_field).order_by(*ordering)[:30]
         activity += [
-            {
-                "type": kind,
-                "description": getattr(obj, label_field).label,
-                "amount_brl": getattr(obj, amount_field),
-                "date": str(getattr(obj, date_field)),
-            }
+            (
+                getattr(obj, date_field),
+                getattr(obj, time_field) if time_field else None,
+                {
+                    "type": kind,
+                    "description": getattr(obj, label_field).label,
+                    "amount_brl": getattr(obj, amount_field),
+                    "date": str(getattr(obj, date_field)),
+                },
+            )
             for obj in recent
         ]
 
@@ -182,5 +208,5 @@ def get_personal_dashboard_data(year: int | None = None, month: int | None = Non
             {"month": m, "deposits_brl": data["deposit"], "expenses_brl": data["expense"]}
             for m, data in sorted(months.items())
         ],
-        "recent_activity": sorted(activity, key=lambda x: x["date"], reverse=True)[:30],
+        "recent_activity": _latest_first(activity),
     }

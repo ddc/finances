@@ -111,6 +111,7 @@ export default {
       CAR: "Car",
       HEALTH: "Health",
       EDUCATION: "Education",
+      PETS: "Pets",
     },
     subCategories: {
       RENT: "Rent",
@@ -127,6 +128,9 @@ export default {
       DENTAL: "Dental",
       HEALTH_PLAN: "Health Plan",
       ACCOUNTANT: "Accountant",
+      FEDERAL_INCOME_TAX: "Federal Income Tax",
+      STATE_INCOME_TAX: "State Income Tax",
+      SALES_TAX: "Sales Tax",
       OTHER: "Other",
     },
   },

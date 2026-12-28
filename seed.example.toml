@@ -1,0 +1,94 @@
+######################################################
+###################### COMPANY #######################
+######################################################
+[currencies]
+USD = { label = "US Dollar", symbol = "$" }
+EUR = { label = "Euro", symbol = "€" }
+GBP = { label = "British Pound", symbol = "£" }
+CAD = { label = "Canadian Dollar", symbol = "C$" }
+AUD = { label = "Australian Dollar", symbol = "A$" }
+
+[banks]
+BANK_OF_AMERICA = "Bank of America"
+
+[companies]
+OTHER = "Other"
+
+[categories.OFFICE]
+label = "Office"
+[categories.OFFICE.sub]
+RENT = "Rent"
+
+[categories.ACCOUNTING]
+label = "Accounting"
+[categories.ACCOUNTING.sub]
+ACCOUNTANT = "Accountant"
+
+[categories.TAXES]
+label = "Taxes"
+[categories.TAXES.sub]
+FEDERAL_INCOME_TAX = "Federal Income Tax"
+STATE_INCOME_TAX = "State Income Tax"
+SALES_TAX = "Sales Tax"
+FICA = "FICA"
+FUTA = "FUTA"
+SUTA = "SUTA"
+
+[categories.HEALTH_INSURANCE]
+label = "Health Insurance"
+[categories.HEALTH_INSURANCE.sub]
+MEDICAL = "Medical"
+DENTAL = "Dental"
+
+[categories.OTHER]
+label = "Other"
+[categories.OTHER.sub]
+OTHER = "Other"
+
+######################################################
+###################### PERSONAL ######################
+######################################################
+[personal_categories.CREDIT_CARD]
+label = "Credit Card"
+
+[personal_categories.FINANCING]
+label = "Financing"
+
+[personal_categories.HOUSING]
+label = "Housing"
+[personal_categories.HOUSING.sub]
+RENT = "Rent"
+ELECTRICITY = "Electricity"
+WATER = "Water"
+GAS = "Gas"
+INTERNET = "Internet"
+CONDOMINIUM = "Condominium"
+PROPERTY_TAX = "Property Tax"
+
+[personal_categories.CAR]
+label = "Car"
+[personal_categories.CAR.sub]
+INSURANCE = "Insurance"
+TAXES = "Taxes"
+FINES = "Fines"
+
+[personal_categories.HEALTH]
+label = "Health"
+[personal_categories.HEALTH.sub]
+MEDICAL = "Medical"
+DENTAL = "Dental"
+HEALTH_PLAN = "Health Plan"
+
+[personal_categories.EDUCATION]
+label = "Education"
+
+[personal_categories.PETS]
+label = "Pets"
+
+[personal_categories.OTHER]
+label = "Other"
+[personal_categories.OTHER.sub]
+OTHER = "Other"
+
+[personal_deposit_sources]
+OTHER = "Other"
