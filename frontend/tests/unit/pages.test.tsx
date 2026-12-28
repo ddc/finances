@@ -270,7 +270,7 @@ describe("Expenses page", () => {
     await waitFor(() => screen.getByText("Add Expense"));
     fireEvent.click(screen.getByText("Add Expense"));
     const dialog = await screen.findByRole("dialog");
-    const desc = within(dialog).getByRole("textbox", { name: /^Description/ }) as HTMLInputElement;
+    const desc = within(dialog).getByRole("textbox", { name: /^Notes/ }) as HTMLInputElement;
     fireEvent.change(desc, { target: { value: "Receipt test" } });
     const amount = within(dialog).getByRole("textbox", { name: /^Amount BRL/ }) as HTMLInputElement;
     fireEvent.change(amount, { target: { value: "50.00" } });
@@ -290,7 +290,7 @@ describe("Expenses page", () => {
     await waitFor(() => screen.getByText("Add Expense"));
     fireEvent.click(screen.getByText("Add Expense"));
     const dialog = await screen.findByRole("dialog");
-    const desc = within(dialog).getByRole("textbox", { name: /^Description/ }) as HTMLInputElement;
+    const desc = within(dialog).getByRole("textbox", { name: /^Notes/ }) as HTMLInputElement;
     fireEvent.change(desc, { target: { value: "NFE test" } });
     const amount = within(dialog).getByRole("textbox", { name: /^Amount BRL/ }) as HTMLInputElement;
     fireEvent.change(amount, { target: { value: "50.00" } });
@@ -311,7 +311,7 @@ describe("Expenses page", () => {
     fireEvent.click(screen.getByText("Add Expense"));
     const dialog = await screen.findByRole("dialog");
     const getInput = (label: string) => within(dialog).getByRole("textbox", { name: new RegExp("^" + label) }) as HTMLInputElement;
-    fireEvent.change(getInput("Description"), { target: { value: "Office supplies" } });
+    fireEvent.change(getInput("Notes"), { target: { value: "Office supplies" } });
     fireEvent.change(getInput("Amount BRL"), { target: { value: "99.00" } });
     fireEvent.blur(getInput("Amount BRL"));
     const uploadBtn = within(dialog).getByText("Upload Payment Receipt");
@@ -879,7 +879,7 @@ describe("Personal pages", () => {
     render(<Wrapper><PersonalDeposits /></Wrapper>);
     fireEvent.click((await screen.findAllByTitle("Delete"))[0]);
     const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByText("Are you sure you want to delete this transfer?")).toBeInTheDocument();
+    expect(dialog.getByText(/also delete it from the company transfers/)).toBeInTheDocument();
     fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(mockDeleteTransfer).toHaveBeenCalledWith("t1"));
     expect(mockDeletePersonalDeposit).not.toHaveBeenCalled();
@@ -889,7 +889,7 @@ describe("Personal pages", () => {
     render(<Wrapper><PersonalDeposits /></Wrapper>);
     fireEvent.click((await screen.findAllByTitle("Edit"))[0]);
     const dialog = within(await screen.findByRole("dialog"));
-    fireEvent.change(dialog.getByRole("textbox", { name: "Invoice #" }), { target: { value: "2026-2" } });
+    fireEvent.change(dialog.getByRole("textbox", { name: "Invoice" }), { target: { value: "2026-2" } });
     fireEvent.click(screen.getByText("Save"));
     await waitFor(() => expect(mockUpdateTransfer).toHaveBeenCalledWith("t1", {
       transfer_date: "2026-01-10", bank: "b1", companies: ["co1"], invoice_number: "2026-2", amount_brl: 700, description: "",
@@ -898,8 +898,8 @@ describe("Personal pages", () => {
   });
 
   it.each([
-    ["transfers", Transfers, ["Transfer Date", "Company", "Invoice #", "Bank", "Currency", "Description", "Amount", "Actions"]],
-    ["personal deposits", PersonalDeposits, ["Deposit Date", "Source", "Company", "Invoice #", "Currency", "Description", "Amount", "Actions"]],
+    ["transfers", Transfers, ["Transfer Date", "Company", "Invoice", "Bank", "Currency", "Notes", "Amount", "Actions"]],
+    ["personal deposits", PersonalDeposits, ["Deposit Date", "Source", "Company", "Invoice", "Currency", "Notes", "Amount", "Actions"]],
   ])("orders the %s columns", async (_name, Page, expected) => {
     render(<Wrapper><Page /></Wrapper>);
     const headers = (await screen.findAllByRole("columnheader")).map((h) => h.textContent);

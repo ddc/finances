@@ -11,6 +11,7 @@ import dayjs from "dayjs";
 import type { GridColDef } from "@mui/x-data-grid";
 import CompanyInvoiceFields from "../components/CompanyInvoiceFields";
 import CurrencyField from "../components/CurrencyField";
+import FileButton from "../components/FileButton";
 import StyledDataGrid from "../components/StyledDataGrid";
 import { useAuth } from "../hooks/useAuth";
 import { listTransfers, createTransfer, updateTransfer, deleteTransfer } from "../api/transfers";
@@ -138,11 +139,10 @@ export default function Transfers() {
       filterable: false,
       renderCell: (params: { row: Transfer }) => (
         <>
-          {params.row.has_transfer_file && (
-            <IconButton size="small" title={t("transfers.transferFile")} onClick={() => window.open(`/api/v1/transfers/${params.row.id}/file/`, "_blank")}>
-              <Description fontSize="small" color="info" />
-            </IconButton>
-          )}
+          <FileButton
+            available={params.row.has_transfer_file} title={t("transfers.transferFile")} icon={Description} color="info"
+            url={`/api/v1/transfers/${params.row.id}/file/`}
+          />
           {isAdmin && (
             <>
               <IconButton size="small" title={t("common.edit")} onClick={() => handleOpen(params.row)}><Edit fontSize="small" /></IconButton>

@@ -10,6 +10,7 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import type { GridColDef } from "@mui/x-data-grid";
 import CurrencyField from "../components/CurrencyField";
+import FileButton from "../components/FileButton";
 import StyledDataGrid from "../components/StyledDataGrid";
 import { useAuth } from "../hooks/useAuth";
 import { listExpenses, createExpense, updateExpense, deleteExpense, expensesPath } from "../api/expenses";
@@ -146,21 +147,18 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
       filterable: false,
       renderCell: (params: { row: Expense }) => (
         <>
-          {params.row.has_receipt_file && (
-            <IconButton size="small" title={t("expenses.receiptFile")} onClick={() => window.open(fileUrl(params.row.id, "receipt"), "_blank")}>
-              <Description fontSize="small" color="info" />
-            </IconButton>
-          )}
-          {params.row.has_nfe_file && (
-            <IconButton size="small" title={t("expenses.nfeFile")} onClick={() => window.open(fileUrl(params.row.id, "nfe"), "_blank")}>
-              <Receipt fontSize="small" color="success" />
-            </IconButton>
-          )}
-          {params.row.has_payment_file && (
-            <IconButton size="small" title={t("expenses.paymentFile")} onClick={() => window.open(fileUrl(params.row.id, "payment"), "_blank")}>
-              <AccountBalance fontSize="small" color="warning" />
-            </IconButton>
-          )}
+          <FileButton
+            available={params.row.has_receipt_file} title={t("expenses.receiptFile")} icon={Description} color="info"
+            url={fileUrl(params.row.id, "receipt")}
+          />
+          <FileButton
+            available={params.row.has_nfe_file} title={t("expenses.nfeFile")} icon={Receipt} color="success"
+            url={fileUrl(params.row.id, "nfe")}
+          />
+          <FileButton
+            available={params.row.has_payment_file} title={t("expenses.paymentFile")} icon={AccountBalance} color="warning"
+            url={fileUrl(params.row.id, "payment")}
+          />
           {isAdmin && (
             <>
               <IconButton size="small" title={t("common.edit")} onClick={() => handleOpen(params.row)}><Edit fontSize="small" /></IconButton>

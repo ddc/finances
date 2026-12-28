@@ -11,6 +11,7 @@ import dayjs from "dayjs";
 import type { GridColDef } from "@mui/x-data-grid";
 import CompanyInvoiceFields from "../components/CompanyInvoiceFields";
 import CurrencyField from "../components/CurrencyField";
+import FileButton from "../components/FileButton";
 import StyledDataGrid from "../components/StyledDataGrid";
 import { useAuth } from "../hooks/useAuth";
 import { listPersonalDeposits, listPersonalDepositSources, createPersonalDeposit, updatePersonalDeposit, deletePersonalDeposit } from "../api/personalDeposits";
@@ -153,11 +154,10 @@ export default function PersonalDeposits() {
       filterable: false,
       renderCell: (params: { row: PersonalDeposit }) => (
         <>
-          {params.row.has_deposit_file && (
-            <IconButton size="small" title={t("personalDeposits.depositFile")} onClick={() => window.open(`/api/v1/${params.row.from_transfer ? "transfers" : "personal/deposits"}/${params.row.id}/file/`, "_blank")}>
-              <Description fontSize="small" color="info" />
-            </IconButton>
-          )}
+          <FileButton
+            available={params.row.has_deposit_file} title={t("personalDeposits.depositFile")} icon={Description} color="info"
+            url={`/api/v1/${params.row.from_transfer ? "transfers" : "personal/deposits"}/${params.row.id}/file/`}
+          />
           {isAdmin && (
             <IconButton size="small" title={t("common.edit")} onClick={() => handleOpen(params.row)}><Edit fontSize="small" /></IconButton>
           )}
@@ -293,7 +293,7 @@ export default function PersonalDeposits() {
 
       <DeleteDialog
         open={Boolean(deleteId)}
-        message={t(deletingTransfer ? "deleteConfirm.transfer" : "deleteConfirm.deposit")}
+        message={t(deletingTransfer ? "deleteConfirm.companyTransfer" : "deleteConfirm.deposit")}
         onClose={() => setDeleteId(null)}
         onConfirm={handleDelete}
       />
