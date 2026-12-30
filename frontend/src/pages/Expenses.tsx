@@ -277,8 +277,8 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
       </Box>
 
       <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2, mb: 2 }}>
-        <PieCard title={t("dashboard.expensesByCategory")} nameLabel={t("expenses.category")} slices={pieData} formatValue={(value) => "R$ " + formatNumber(value)} />
-        <PieCard title={t("dashboard.expensesBySubCategory")} nameLabel={t("expenses.subCategory")} slices={subCategoryPieData} formatValue={(value) => "R$ " + formatNumber(value)} />
+        <PieCard title={t("dashboard.expensesByCategory")} nameLabel={t("expenses.category")} slices={pieData} formatValue={(value) => "R$ " + formatNumber(value)} fullLegend />
+        <PieCard title={t("dashboard.expensesBySubCategory")} nameLabel={t("expenses.subCategory")} slices={subCategoryPieData} formatValue={(value) => "R$ " + formatNumber(value)} fullLegend />
       </Box>
 
       <StyledDataGrid

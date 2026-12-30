@@ -3,6 +3,7 @@ import { Box, Card, CardContent, Typography, useTheme } from "@mui/material";
 import { PieChart, Pie, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
 import { useTranslation } from "react-i18next";
 import { sortSlices, toggleSlice, visibleSlices, type PieSlice, type SliceSort } from "../utils/pieSlices";
+import { scrollbarStyles } from "../utils/scrollbar";
 
 const CHART_HEIGHT = 300;
 
@@ -12,9 +13,10 @@ interface PieCardProps {
   readonly slices: PieSlice[];
   readonly formatValue: (value: number, symbol: string) => string;
   readonly mb?: number;
+  readonly fullLegend?: boolean;
 }
 
-export default function PieCard({ title, nameLabel, slices, formatValue, mb = 0 }: PieCardProps) {
+export default function PieCard({ title, nameLabel, slices, formatValue, mb = 0, fullLegend = false }: PieCardProps) {
   const { t, i18n } = useTranslation();
   const numberLocale = i18n.language === "pt-BR" ? "pt-BR" : "en-US";
   const theme = useTheme();
@@ -47,7 +49,7 @@ export default function PieCard({ title, nameLabel, slices, formatValue, mb = 0 
       <CardContent>
         <Typography variant="h6" gutterBottom>{title}</Typography>
         {slices.length > 0 ? (
-          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: fullLegend ? "flex-start" : "center", gap: 2 }}>
             <Box sx={{ flex: "1 1 180px", minWidth: 0, height: CHART_HEIGHT }}>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -81,7 +83,7 @@ export default function PieCard({ title, nameLabel, slices, formatValue, mb = 0 
                 </PieChart>
               </ResponsiveContainer>
             </Box>
-            <Box sx={{ flex: "0 1 auto", maxWidth: "100%", maxHeight: CHART_HEIGHT, overflow: "auto" }}>
+            <Box sx={{ flex: "0 1 auto", maxWidth: "100%", maxHeight: fullLegend ? "none" : CHART_HEIGHT, overflow: "auto", ...scrollbarStyles(theme) }}>
               <Box
                 component="table"
                 sx={{

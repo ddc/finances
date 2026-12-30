@@ -171,7 +171,7 @@ export default function Layout() {
           color="text.secondary"
           sx={{ textAlign: "right", mb: -1 }}
         >
-          &copy; 2026 DDC Softwares
+          &copy; 2027 DDC Softwares
         </Typography>
       </Box>
     </Box>
