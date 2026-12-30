@@ -191,9 +191,12 @@ export default function PersonalDeposits() {
     fill: DYNAMIC_COLORS[i % DYNAMIC_COLORS.length],
   })).filter((d) => d.value > 0);
 
+  const selectedSource = filterOptions.find((s) => s.code === sourceFilter);
+  const title = t("personalDeposits.title") + (selectedSource ? " (" + sourceName(selectedSource.code, selectedSource.label) + ")" : "");
+
   return (
     <Box>
-      <PageHeader title={t("personalDeposits.title")} monthFilter={monthFilter} yearFilter={yearFilter}>
+      <PageHeader title={title} monthFilter={monthFilter} yearFilter={yearFilter}>
         <FormControl size="small" sx={{ minWidth: 140 }}>
           <InputLabel>{t("personalDeposits.source")}</InputLabel>
           <Select value={sourceFilter} label={t("personalDeposits.source")} onChange={(e) => setSourceFilter(e.target.value)}>
@@ -245,7 +248,7 @@ export default function PersonalDeposits() {
       </Box>
 
       {sourceTotals.length > 0 && (
-        <PieCard title={t("personalDashboard.depositsBySource")} slices={sourceTotals} formatValue={(value) => "R$ " + formatNumber(value)} mb={2} />
+        <PieCard title={t("personalDashboard.depositsBySource")} nameLabel={t("personalDeposits.source")} slices={sourceTotals} formatValue={(value) => "R$ " + formatNumber(value)} mb={2} />
       )}
 
       <StyledDataGrid

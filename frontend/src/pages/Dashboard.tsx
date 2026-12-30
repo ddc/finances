@@ -22,10 +22,9 @@ import { useDashboardCharts } from "../hooks/useDashboardCharts";
 
 const PIE_COLORS = ["#6366f1", "#ef4444", "#3b82f6", "#22c55e"];
 
-function getFilterLabel(month: number | "", year: number | "", monthNames: string[], allLabel: string): string {
-  if (month) return monthNames[month - 1] + (year ? " " + year : "");
-  if (year) return String(year);
-  return allLabel;
+function getFilterLabel(month: number | "", year: number | "", monthNames: string[]): string {
+  const yearLabel = year ? " " + year : "";
+  return month ? " — " + monthNames[month - 1] + yearLabel : yearLabel;
 }
 
 function buildFilterParams(year: number | "", month: number | ""): Record<string, string> {
@@ -78,7 +77,7 @@ export default function Dashboard() {
 
   if (!data) return null;
 
-  const filterLabel = getFilterLabel(month, year, MONTH_NAMES, t("filters.all"));
+  const filterLabel = getFilterLabel(month, year, MONTH_NAMES);
 
   const formatNumber = (value: number) => value.toLocaleString(numberLocale, { minimumFractionDigits: 2 });
   const formatBrl = (value: number) => "R$ " + formatNumber(value);
@@ -100,7 +99,7 @@ export default function Dashboard() {
   return (
     <Box>
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
-        <Typography variant="h5">{t("nav.dashboard")} — {filterLabel}</Typography>
+        <Typography variant="h5">{t("nav.dashboard") + filterLabel}</Typography>
         <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
           {data.ptax_data_hora && (
             <Chip label={"PTAX " + data.ptax_data_hora.split(".")[0]} variant="outlined" />
@@ -202,7 +201,7 @@ export default function Dashboard() {
 
       {/* Overview chart - full width */}
       {month ? (
-        <PieCard title={t("dashboard.overview")} slices={pieData} formatValue={formatBrl} mb={2} />
+        <PieCard title={t("dashboard.overview")} nameLabel={t("pie.type")} slices={pieData} formatValue={formatBrl} mb={2} />
       ) : (
         <Card sx={{ mb: 2 }}>
           <CardContent>
@@ -234,14 +233,14 @@ export default function Dashboard() {
 
       {/* Detail pie charts — 2x2 grid: Deposits, then Expenses, then Transfers */}
       <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2, mt: 2 }}>
-        <PieCard title={t("dashboard.depositsForeignVsBrl")} slices={foreignVsBrlPie} formatValue={formatNumber} />
-        <PieCard title={t("dashboard.depositsByCurrency")} slices={depositByCurrencyPie} formatValue={formatForeign} />
-        <PieCard title={t("dashboard.depositsByCompany")} slices={depositByCompanyPie} formatValue={formatBrl} />
-        <PieCard title={t("dashboard.depositsCompanyCurrency")} slices={companyCurrencyPie} formatValue={formatForeign} />
-        <PieCard title={t("dashboard.brlByCurrency")} slices={brlByCurrencyPie} formatValue={formatBrl} />
-        <PieCard title={t("dashboard.depositsCount")} slices={depositsCountPie} formatValue={String} />
-        <PieCard title={t("dashboard.expensesByCategory")} slices={expenseByCategoryPie} formatValue={formatBrl} />
-        <PieCard title={t("dashboard.transfersByBank")} slices={transferByBankPie} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.depositsForeignVsBrl")} nameLabel={t("deposits.currency")} slices={foreignVsBrlPie} formatValue={formatNumber} />
+        <PieCard title={t("dashboard.depositsByCurrency")} nameLabel={t("deposits.currency")} slices={depositByCurrencyPie} formatValue={formatForeign} />
+        <PieCard title={t("dashboard.depositsByCompany")} nameLabel={t("deposits.company")} slices={depositByCompanyPie} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.depositsCompanyCurrency")} nameLabel={t("deposits.company")} slices={companyCurrencyPie} formatValue={formatForeign} />
+        <PieCard title={t("dashboard.brlByCurrency")} nameLabel={t("deposits.currency")} slices={brlByCurrencyPie} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.depositsCount")} nameLabel={t("deposits.company")} slices={depositsCountPie} formatValue={String} />
+        <PieCard title={t("dashboard.expensesByCategory")} nameLabel={t("expenses.category")} slices={expenseByCategoryPie} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.transfersByBank")} nameLabel={t("transfers.bank")} slices={transferByBankPie} formatValue={formatBrl} />
       </Box>
 
       {/* Recent Activity - bottom, columns of 10 */}

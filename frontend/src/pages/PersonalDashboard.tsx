@@ -62,6 +62,10 @@ export default function PersonalDashboard() {
     [depositsLabel]: Number(m.deposits_brl),
     [expensesLabel]: Number(m.expenses_brl),
   }));
+  const overviewSlices = [
+    { name: depositsLabel, value: Number(data.summary.total_deposits_brl), fill: DEPOSIT_COLOR },
+    { name: expensesLabel, value: Number(data.summary.total_expenses_brl), fill: EXPENSE_COLOR },
+  ].filter((slice) => slice.value > 0);
   const depositSlices = toSlices(
     deposits, (d) => translateLabel(t, "personalDeposits.sources.", d.source_code, d.source_label), (d) => Number(d.amount),
   );
@@ -90,26 +94,30 @@ export default function PersonalDashboard() {
         ))}
       </Box>
 
-      <Card sx={{ mb: 2 }}>
-        <CardContent>
-          <Typography variant="h6" gutterBottom>{t("dashboard.overview")}</Typography>
-          <ResponsiveContainer width="100%" height={300}>
-            <AreaChart data={monthlyData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis tickFormatter={(value) => Number(value).toLocaleString(numberLocale)} />
-              <RechartsTooltip cursor={false} contentStyle={TOOLTIP_STYLE} formatter={(value) => formatMoney(Number(value))} />
-              <Legend />
-              <Area type="monotone" dataKey={depositsLabel} stroke={DEPOSIT_COLOR} fill={DEPOSIT_COLOR} fillOpacity={0.15} />
-              <Area type="monotone" dataKey={expensesLabel} stroke={EXPENSE_COLOR} fill={EXPENSE_COLOR} fillOpacity={0.15} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+      {month ? (
+        <PieCard title={t("dashboard.overview")} nameLabel={t("pie.type")} slices={overviewSlices} formatValue={formatMoney} mb={2} />
+      ) : (
+        <Card sx={{ mb: 2 }}>
+          <CardContent>
+            <Typography variant="h6" gutterBottom>{t("dashboard.overview")}</Typography>
+            <ResponsiveContainer width="100%" height={300}>
+              <AreaChart data={monthlyData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis tickFormatter={(value) => Number(value).toLocaleString(numberLocale)} />
+                <RechartsTooltip cursor={false} contentStyle={TOOLTIP_STYLE} formatter={(value) => formatMoney(Number(value))} />
+                <Legend />
+                <Area type="monotone" dataKey={depositsLabel} stroke={DEPOSIT_COLOR} fill={DEPOSIT_COLOR} fillOpacity={0.15} />
+                <Area type="monotone" dataKey={expensesLabel} stroke={EXPENSE_COLOR} fill={EXPENSE_COLOR} fillOpacity={0.15} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
 
       <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
-        <PieCard title={t("personalDashboard.depositsBySource")} slices={depositSlices} formatValue={formatMoney} />
-        <PieCard title={t("dashboard.expensesByCategory")} slices={expenseSlices} formatValue={formatMoney} />
+        <PieCard title={t("personalDashboard.depositsBySource")} nameLabel={t("personalDeposits.source")} slices={depositSlices} formatValue={formatMoney} />
+        <PieCard title={t("dashboard.expensesByCategory")} nameLabel={t("expenses.category")} slices={expenseSlices} formatValue={formatMoney} />
       </Box>
 
       <Card sx={{ mt: 2 }}>

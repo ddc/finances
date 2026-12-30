@@ -14,3 +14,5 @@ APP_EMAIL: Final[str] = _pyproject["project"]["authors"][0]["email"]
 APP_LICENSE: Final[str] = _pyproject["project"]["license"]
 COMPANY_TRANSFER_SOURCE: Final[str] = "COMPANY_TRANSFER"
 LOCAL_CURRENCY: Final[str] = "BRL"
+MIN_YEAR: Final[int] = 1900
+MAX_YEAR: Final[int] = 2100
