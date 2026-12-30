@@ -1,7 +1,7 @@
 import i18n from "./i18n";
 import { useState, useEffect, useMemo } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { ThemeProvider, createTheme, CssBaseline } from "@mui/material";
+import { ThemeProvider, createTheme, CssBaseline, GlobalStyles } from "@mui/material";
 import { I18nextProvider } from "react-i18next";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -10,6 +10,7 @@ import { AuthContext } from "./hooks/useAuth";
 import { ThemeModeContext } from "./hooks/useThemeMode";
 import type { User } from "./types";
 import * as authApi from "./api/auth";
+import { scrollbarStyles } from "./utils/scrollbar";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -76,6 +77,7 @@ export default function App() {
       <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale={i18n.language === "pt-BR" ? "pt-br" : "en"}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
+        <GlobalStyles styles={(current) => ({ html: scrollbarStyles(current) })} />
         <ThemeModeContext.Provider value={themeModeValue}>
           <AuthContext.Provider value={authValue}>
             <BrowserRouter>
