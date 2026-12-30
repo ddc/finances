@@ -238,7 +238,7 @@ export default function Dashboard() {
         <PieCard title={t("dashboard.depositsByCompany")} nameLabel={t("deposits.company")} slices={depositByCompanyPie} formatValue={formatBrl} />
         <PieCard title={t("dashboard.depositsCompanyCurrency")} nameLabel={t("deposits.company")} slices={companyCurrencyPie} formatValue={formatForeign} />
         <PieCard title={t("dashboard.brlByCurrency")} nameLabel={t("deposits.currency")} slices={brlByCurrencyPie} formatValue={formatBrl} />
-        <PieCard title={t("dashboard.depositsCount")} nameLabel={t("deposits.company")} slices={depositsCountPie} formatValue={String} />
+        <PieCard title={t("dashboard.depositsCount")} nameLabel={t("deposits.company")} valueLabel={t("deposits.title")} slices={depositsCountPie} formatValue={String} />
         <PieCard title={t("dashboard.expensesByCategory")} nameLabel={t("expenses.category")} slices={expenseByCategoryPie} formatValue={formatBrl} />
         <PieCard title={t("dashboard.transfersByBank")} nameLabel={t("transfers.bank")} slices={transferByBankPie} formatValue={formatBrl} />
       </Box>

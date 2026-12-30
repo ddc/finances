@@ -1,6 +1,6 @@
 [project]
 name = "finances"
-version = "2.1.4"
+version = "2.1.5"
 description = "Personal finance management app"
 urls.Repository = "https://github.com/ddc/finances"
 urls.Homepage = "https://github.com/ddc/finances"

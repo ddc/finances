@@ -64,6 +64,14 @@ describe("PieCard", () => {
     }
   });
 
+  it("uses the value label when given and Amount otherwise", () => {
+    const { rerender } = renderCard();
+    expect(screen.getByText(/^Amount/)).toBeInTheDocument();
+    rerender(<PieCard title="Count" nameLabel="Company" valueLabel="Deposits" slices={SLICES} formatValue={String} />);
+    expect(screen.getByText(/^Deposits/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Amount/)).not.toBeInTheDocument();
+  });
+
   it("shows the empty text without slices", () => {
     renderCard([]);
     expect(screen.getByText("No data")).toBeInTheDocument();

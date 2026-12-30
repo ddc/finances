@@ -38,7 +38,7 @@ export default {
   },
   pie: {
     type: "Type",
-    value: "Value",
+    value: "Amount",
     percent: "Percent",
   },
   filters: {
