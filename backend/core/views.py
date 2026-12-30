@@ -1,5 +1,5 @@
-from core.constants.messages import INVALID_CREDENTIALS
-from core.constants.variables import COMPANY_TRANSFER_SOURCE
+from core.constants.messages import INVALID_CREDENTIALS, INVALID_PARAMETER
+from core.constants.variables import COMPANY_TRANSFER_SOURCE, MAX_YEAR, MIN_YEAR
 from core.models import (
     Bank,
     Company,
@@ -42,12 +42,29 @@ from core.services.ptax import get_ptax_rate
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
 from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+
+def _int_param(request: Request, name: str, minimum: int, maximum: int) -> int | None:
+    """Return an integer query parameter, rejecting invalid or out of range values."""
+    value = request.query_params.get(name)
+    if not value:
+        return None
+    if not (value.isascii() and value.isdigit() and len(value) <= 4 and minimum <= int(value) <= maximum):
+        raise ValidationError({name: [INVALID_PARAMETER]})
+    return int(value)
+
+
+def _period_params(request: Request) -> tuple[int | None, int | None]:
+    """Return the validated year and month query parameters."""
+    return _int_param(request, "year", MIN_YEAR, MAX_YEAR), _int_param(request, "month", 1, 12)
 
 
 class LoggingModelViewSet(viewsets.ModelViewSet):
@@ -57,8 +74,7 @@ class LoggingModelViewSet(viewsets.ModelViewSet):
         return self.request.GET.get(key)
 
     def _filter_by_year_month(self, qs, date_field: str):
-        year = self._get_param("year")
-        month = self._get_param("month")
+        year, month = _period_params(self.request)
         if year:
             qs = qs.filter(**{date_field + "__year": year})
         if month:
@@ -66,7 +82,9 @@ class LoggingModelViewSet(viewsets.ModelViewSet):
         return qs
 
     def create(self, request, *args, **kwargs):
-        settings.LOG.info(self.__class__.__name__ + " CREATE by " + str(request.user) + ": " + str(request.data))
+        settings.LOG.info(
+            self.__class__.__name__ + " CREATE by " + str(request.user) + " fields=" + str(sorted(request.data))
+        )
         serializer = self.get_serializer(data=request.data)
         if not serializer.is_valid():
             settings.LOG.warning(self.__class__.__name__ + " validation error: " + str(serializer.errors))
@@ -81,8 +99,8 @@ class LoggingModelViewSet(viewsets.ModelViewSet):
             + str(request.user)
             + " id="
             + str(kwargs.get("pk"))
-            + ": "
-            + str(request.data)
+            + " fields="
+            + str(sorted(request.data))
         )
         partial = kwargs.pop("partial", False)
         instance = self.get_object()
@@ -95,15 +113,7 @@ class LoggingModelViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
-        settings.LOG.info(
-            self.__class__.__name__
-            + " DELETE by "
-            + str(request.user)
-            + " id="
-            + str(instance.pk)
-            + ": "
-            + str(instance)
-        )
+        settings.LOG.info(self.__class__.__name__ + " DELETE by " + str(request.user) + " id=" + str(instance.pk))
         self.perform_destroy(instance)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -186,10 +196,7 @@ class DashboardView(APIView):
 
     @staticmethod
     def get(request: Request):
-        year_param = request.query_params.get("year")
-        year = int(year_param) if year_param else None
-        month_param = request.query_params.get("month")
-        month = int(month_param) if month_param else None
+        year, month = _period_params(request)
         currency = request.query_params.get("currency", "USD").upper()
         settings.LOG.info(
             "Dashboard requested by "
@@ -220,8 +227,7 @@ class PersonalDashboardView(APIView):
 
     @staticmethod
     def get(request: Request):
-        year = request.query_params.get("year")
-        month = request.query_params.get("month")
+        year, month = _period_params(request)
         settings.LOG.info(
             "Personal dashboard requested by "
             + request.user.get_username()
@@ -230,7 +236,7 @@ class PersonalDashboardView(APIView):
             + ", month="
             + str(month)
         )
-        return Response(get_personal_dashboard_data(int(year) if year else None, int(month) if month else None))
+        return Response(get_personal_dashboard_data(year, month))
 
 
 class ExpenseViewSet(LoggingModelViewSet):
@@ -481,7 +487,7 @@ class ExpenseFileView(APIView):
     model = Expense
 
     def get(self, request, pk, file_type):
-        expense = self.model.objects.get(pk=pk)
+        expense = get_object_or_404(self.model, pk=pk)
         if file_type == "receipt":
             file_data = expense.receipt_file
             filename = expense.receipt_filename
@@ -507,7 +513,7 @@ class PersonalDepositFileView(APIView):
 
     @staticmethod
     def get(request, pk):
-        deposit = PersonalDeposit.objects.get(pk=pk)
+        deposit = get_object_or_404(PersonalDeposit, pk=pk)
         if not deposit.deposit_file:
             return Response(status=status.HTTP_404_NOT_FOUND)
         return _file_response(deposit.deposit_file, deposit.deposit_filename or str(pk) + "_deposit.pdf")
@@ -518,7 +524,7 @@ class DepositFileView(APIView):
 
     @staticmethod
     def get(request, pk, file_type):
-        deposit = Deposit.objects.get(pk=pk)
+        deposit = get_object_or_404(Deposit, pk=pk)
         if file_type == "nfe":
             file_data = deposit.nfe_file
             filename = deposit.nfe_filename
@@ -543,7 +549,7 @@ class TransferFileView(APIView):
 
     @staticmethod
     def get(request, pk):
-        transfer = Transfer.objects.get(pk=pk)
+        transfer = get_object_or_404(Transfer, pk=pk)
         if not transfer.transfer_file:
             return Response(status=status.HTTP_404_NOT_FOUND)
         return _file_response(transfer.transfer_file, transfer.transfer_filename or str(pk) + "_transfer.pdf")

@@ -10,7 +10,7 @@ const SLICES = [
 ];
 
 const renderCard = (slices = SLICES) =>
-  render(<PieCard title="Expenses" slices={slices} formatValue={(value) => "R$ " + value} />);
+  render(<PieCard title="Expenses" nameLabel="Category" slices={slices} formatValue={(value) => "R$ " + value} />);
 
 const cells = () => screen.getAllByRole("row").slice(1)
   .map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
@@ -41,14 +41,14 @@ describe("PieCard", () => {
 
   it("sorts by name when the header is clicked", () => {
     renderCard();
-    fireEvent.click(screen.getByText(/^Name/));
+    fireEvent.click(screen.getByText(/^Category/));
     expect(cells().map((row) => row[0])).toEqual(["Car", "Health", "Housing"]);
   });
 
   it("shows every slice when the isolated one is no longer in the data", () => {
     const { rerender } = renderCard();
     fireEvent.click(screen.getByRole("button", { name: "Car" }));
-    rerender(<PieCard title="Expenses" slices={SLICES.slice(1)} formatValue={String} />);
+    rerender(<PieCard title="Expenses" nameLabel="Category" slices={SLICES.slice(1)} formatValue={String} />);
     expect(cells().map((row) => row[2])).toEqual(["75.0%", "25.0%"]);
   });
 

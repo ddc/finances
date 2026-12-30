@@ -45,6 +45,7 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
   const [yearFilter, setYearFilter] = useState(String(new Date().getFullYear()));
   const [monthFilter, setMonthFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [subCategoryFilter, setSubCategoryFilter] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM());
@@ -57,13 +58,19 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
   useEffect(() => { void listExpenseCategories(scope).then(setCategories); }, [scope]);
   useEffect(() => { void listExpenseSubCategories(scope).then(setSubCategories); }, [scope]);
 
+  const selectedSubCategory = subCategories.find((s) => s.id === subCategoryFilter);
+
   const load = useCallback(() => {
     const params: Record<string, string> = {};
     if (yearFilter) params.year = yearFilter;
     if (monthFilter) params.month = monthFilter;
     if (categoryFilter) params.category = categoryFilter;
+    if (selectedSubCategory) {
+      params.category = selectedSubCategory.parent_code;
+      params.sub_category = selectedSubCategory.code;
+    }
     void listExpenses(params, scope).then(setRows);
-  }, [scope, yearFilter, monthFilter, categoryFilter]);
+  }, [scope, yearFilter, monthFilter, categoryFilter, selectedSubCategory]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -177,15 +184,54 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
     fill: DYNAMIC_COLORS[i % DYNAMIC_COLORS.length],
   })).filter((d) => d.value > 0);
 
+  const subCategorySliceName = (row: Expense) => {
+    const name = translateSubCategory(row);
+    if (!name) return translateCategory(row);
+    return categoryFilter ? name : name + " (" + translateCategory(row) + ")";
+  };
+  const subCategoryTotals = new Map<string, number>();
+  for (const row of rows) {
+    const name = subCategorySliceName(row);
+    subCategoryTotals.set(name, (subCategoryTotals.get(name) ?? 0) + Number(row.amount));
+  }
+  const subCategoryPieData = Array.from(subCategoryTotals.entries())
+    .filter(([, value]) => value > 0)
+    .sort(([, a], [, b]) => b - a)
+    .map(([name, value], i) => ({ name, value, fill: DYNAMIC_COLORS[i % DYNAMIC_COLORS.length] }));
+
+  const filterSubCategories = subCategories.filter((s) => !categoryFilter || s.parent_code === categoryFilter);
+  const subCategoryOptionLabel = (s: ExpenseSubCategory) => {
+    const name = subCategoryName(s.code, s.label);
+    if (categoryFilter) return name;
+    const parent = categories.find((c) => c.id === s.parent);
+    return name + " (" + categoryName(s.parent_code, parent?.label ?? s.parent_code) + ")";
+  };
+  const selectedCategory = categories.find((c) => c.code === (selectedSubCategory?.parent_code ?? categoryFilter));
+  const titleFilters = [
+    selectedCategory && categoryName(selectedCategory.code, selectedCategory.label),
+    selectedSubCategory && subCategoryName(selectedSubCategory.code, selectedSubCategory.label),
+  ].filter(Boolean).join(" / ");
+  const title = t(scope === "PERSONAL" ? "expenses.titlePersonal" : "expenses.title")
+    + (titleFilters ? " (" + titleFilters + ")" : "");
+
   return (
     <Box>
-      <PageHeader title={t(scope === "PERSONAL" ? "expenses.titlePersonal" : "expenses.title")} monthFilter={monthFilter} yearFilter={yearFilter}>
+      <PageHeader title={title} monthFilter={monthFilter} yearFilter={yearFilter}>
         <FormControl size="small" sx={{ minWidth: 160 }}>
           <InputLabel>{t("filters.category")}</InputLabel>
-          <Select value={categoryFilter} label={t("filters.category")} onChange={(e) => setCategoryFilter(e.target.value)}>
+          <Select value={categoryFilter} label={t("filters.category")} onChange={(e) => { setCategoryFilter(e.target.value); setSubCategoryFilter(""); }}>
             <MenuItem value="">{t("filters.all")}</MenuItem>
             {categories.map((c) => (
               <MenuItem key={c.id} value={c.code}>{categoryName(c.code, c.label)}</MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        <FormControl size="small" sx={{ minWidth: 160 }} disabled={filterSubCategories.length === 0}>
+          <InputLabel>{t("filters.subCategory")}</InputLabel>
+          <Select value={subCategoryFilter} label={t("filters.subCategory")} onChange={(e) => setSubCategoryFilter(e.target.value)}>
+            <MenuItem value="">{t("filters.all")}</MenuItem>
+            {sortOptionsOtherLast(filterSubCategories, (s) => s.code, subCategoryOptionLabel).map((s) => (
+              <MenuItem key={s.id} value={s.id}>{subCategoryOptionLabel(s)}</MenuItem>
             ))}
           </Select>
         </FormControl>
@@ -230,7 +276,10 @@ export default function Expenses({ scope = "COMPANY" }: ExpensesProps) {
         </Box>
       </Box>
 
-      <PieCard title={t("dashboard.expensesByCategory")} slices={pieData} formatValue={(value) => "R$ " + formatNumber(value)} mb={2} />
+      <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2, mb: 2 }}>
+        <PieCard title={t("dashboard.expensesByCategory")} nameLabel={t("expenses.category")} slices={pieData} formatValue={(value) => "R$ " + formatNumber(value)} />
+        <PieCard title={t("dashboard.expensesBySubCategory")} nameLabel={t("expenses.subCategory")} slices={subCategoryPieData} formatValue={(value) => "R$ " + formatNumber(value)} />
+      </Box>
 
       <StyledDataGrid
         rows={rows}

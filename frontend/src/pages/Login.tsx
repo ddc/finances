@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Box, Button, Container, TextField, Typography, Alert, FormControlLabel, Checkbox } from "@mui/material";
@@ -25,8 +26,9 @@ export default function Login() {
         localStorage.removeItem("rememberedUsername");
       }
       navigate("/");
-    } catch {
-      setError(t("auth.invalidCredentials"));
+    } catch (err) {
+      const limited = isAxiosError(err) && err.response?.status === 429;
+      setError(t(limited ? "auth.tooManyAttempts" : "auth.invalidCredentials"));
     }
   };
 

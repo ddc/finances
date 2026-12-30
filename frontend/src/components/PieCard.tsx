@@ -8,12 +8,13 @@ const CHART_HEIGHT = 300;
 
 interface PieCardProps {
   readonly title: string;
+  readonly nameLabel: string;
   readonly slices: PieSlice[];
   readonly formatValue: (value: number, symbol: string) => string;
   readonly mb?: number;
 }
 
-export default function PieCard({ title, slices, formatValue, mb = 0 }: PieCardProps) {
+export default function PieCard({ title, nameLabel, slices, formatValue, mb = 0 }: PieCardProps) {
   const { t, i18n } = useTranslation();
   const numberLocale = i18n.language === "pt-BR" ? "pt-BR" : "en-US";
   const theme = useTheme();
@@ -94,7 +95,7 @@ export default function PieCard({ title, slices, formatValue, mb = 0 }: PieCardP
               >
                 <thead>
                   <tr>
-                    <th onClick={() => handleSort("name")}>{t("pie.name") + sortArrow("name")}</th>
+                    <th onClick={() => handleSort("name")}>{nameLabel + sortArrow("name")}</th>
                     <th onClick={() => handleSort("value")}>{t("pie.value") + sortArrow("value")}</th>
                     <th onClick={() => handleSort("value")}>{t("pie.percent")}</th>
                   </tr>

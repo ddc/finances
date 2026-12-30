@@ -167,9 +167,12 @@ export default function Transfers() {
     fill: DYNAMIC_COLORS[i % DYNAMIC_COLORS.length],
   })).filter((d) => d.value > 0);
 
+  const selectedBank = banks.find((b) => b.code === bankFilter);
+  const title = t("transfers.title") + (selectedBank ? " (" + bankName(selectedBank.code, selectedBank.label) + ")" : "");
+
   return (
     <Box>
-      <PageHeader title={t("transfers.title")} monthFilter={monthFilter} yearFilter={yearFilter}>
+      <PageHeader title={title} monthFilter={monthFilter} yearFilter={yearFilter}>
         <FormControl size="small" sx={{ minWidth: 140 }}>
           <InputLabel>{t("filters.bank")}</InputLabel>
           <Select value={bankFilter} label={t("filters.bank")} onChange={(e) => setBankFilter(e.target.value)}>
@@ -221,7 +224,7 @@ export default function Transfers() {
       </Box>
 
       {bankTotals.length > 0 && (
-        <PieCard title={t("dashboard.transfersByBank")} slices={bankTotals} formatValue={(value) => "R$ " + formatNumber(value)} mb={2} />
+        <PieCard title={t("dashboard.transfersByBank")} nameLabel={t("transfers.bank")} slices={bankTotals} formatValue={(value) => "R$ " + formatNumber(value)} mb={2} />
       )}
 
       <StyledDataGrid

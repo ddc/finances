@@ -346,12 +346,12 @@ export default function Deposits() {
 
       {/* Pie charts — 2x2 grid */}
       <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2, mb: 2 }}>
-        <PieCard title={t("dashboard.depositsForeignVsBrl")} slices={overviewPieData} formatValue={formatNumber} />
-        <PieCard title={t("dashboard.depositsByCurrency")} slices={currencyTotals} formatValue={formatForeign} />
-        <PieCard title={t("dashboard.depositsByCompany")} slices={companyTotalsBrl} formatValue={formatBrl} />
-        <PieCard title={t("dashboard.depositsCompanyCurrency")} slices={companyCurrencyPie} formatValue={formatForeign} />
-        <PieCard title={t("dashboard.brlByCurrency")} slices={brlByCurrencyPie} formatValue={formatBrl} />
-        <PieCard title={t("dashboard.depositsCount")} slices={depositsCountPie} formatValue={String} />
+        <PieCard title={t("dashboard.depositsForeignVsBrl")} nameLabel={t("deposits.currency")} slices={overviewPieData} formatValue={formatNumber} />
+        <PieCard title={t("dashboard.depositsByCurrency")} nameLabel={t("deposits.currency")} slices={currencyTotals} formatValue={formatForeign} />
+        <PieCard title={t("dashboard.depositsByCompany")} nameLabel={t("deposits.company")} slices={companyTotalsBrl} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.depositsCompanyCurrency")} nameLabel={t("deposits.company")} slices={companyCurrencyPie} formatValue={formatForeign} />
+        <PieCard title={t("dashboard.brlByCurrency")} nameLabel={t("deposits.currency")} slices={brlByCurrencyPie} formatValue={formatBrl} />
+        <PieCard title={t("dashboard.depositsCount")} nameLabel={t("deposits.company")} slices={depositsCountPie} formatValue={String} />
       </Box>
 
       <StyledDataGrid

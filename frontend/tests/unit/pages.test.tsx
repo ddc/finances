@@ -339,6 +339,33 @@ describe("Expenses page", () => {
     fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
     fireEvent.click(await screen.findByRole("option", { name: "Taxes" }));
     await waitFor(() => expect(mockListExpenses).toHaveBeenLastCalledWith(expect.objectContaining({ category: "TAXES" }), "COMPANY"));
+    expect(screen.getByRole("heading", { name: /^Expenses \(Taxes\) \d{4}$/ })).toBeInTheDocument();
+  });
+
+  it("filters by sub-category and clears it when the category changes", async () => {
+    render(<Wrapper><Expenses /></Wrapper>);
+    await waitFor(() => expect(mockListExpenses).toHaveBeenCalled());
+    fireEvent.mouseDown(screen.getAllByRole("combobox")[1]);
+    fireEvent.click(await screen.findByRole("option", { name: "TFE (Taxes)" }));
+    await waitFor(() => expect(mockListExpenses).toHaveBeenLastCalledWith(expect.objectContaining({ category: "TAXES", sub_category: "TFE" }), "COMPANY"));
+    expect(screen.getByRole("heading", { name: /^Expenses \(Taxes \/ TFE\) \d{4}$/ })).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
+    fireEvent.click(await screen.findByRole("option", { name: "Taxes" }));
+    await waitFor(() => expect(mockListExpenses).toHaveBeenLastCalledWith(expect.not.objectContaining({ sub_category: "TFE" }), "COMPANY"));
+    expect(screen.getByRole("heading", { name: /^Expenses \(Taxes\) \d{4}$/ })).toBeInTheDocument();
+  });
+
+  it("splits the sub-category pie by category and falls back to the category name", async () => {
+    const row = { ...EXPENSE_ROW, sub_category_code: "SANTANDER", sub_category_label: "Santander" };
+    mockListExpenses.mockResolvedValue([
+      { ...row, id: "a", category_code: "CREDIT_CARD", category_label: "Credit Card", amount: 300 },
+      { ...row, id: "b", category_code: "FINANCING", category_label: "Financing", amount: 200 },
+      { ...row, id: "c", category_code: "OTHER", category_label: "Other", sub_category: null, sub_category_code: null, sub_category_label: null, amount: 100 },
+    ]);
+    render(<Wrapper><Expenses /></Wrapper>);
+    const card = (await screen.findByRole("heading", { name: "Expenses by Sub-Category" })).parentElement!;
+    expect((await within(card).findAllByRole("button")).map((button) => button.textContent))
+      .toEqual(["Santander (Credit Card)", "Santander (Financing)", "Other"]);
   });
 
   it("shows Sub-Category field label when editing an expense in TAXES category", async () => {
@@ -352,7 +379,7 @@ describe("Expenses page", () => {
   it("renders Sub-Category column and shows the row's sub_category label", async () => {
     render(<Wrapper><Expenses /></Wrapper>);
     await waitFor(() => expect(mockListExpenses).toHaveBeenCalled());
-    expect(await screen.findByText("Sub-Category")).toBeInTheDocument();
+    expect((await screen.findAllByText("Sub-Category")).length).toBeGreaterThan(0);
     expect(await screen.findAllByText(EXPENSE_ROW.sub_category_label)).not.toHaveLength(0);
   });
 
@@ -635,6 +662,7 @@ describe("Transfers page", () => {
     fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
     fireEvent.click(await screen.findByRole("option", { name: "Santander" }));
     await waitFor(() => expect(mockListTransfers).toHaveBeenLastCalledWith(expect.objectContaining({ bank: "SANTANDER" })));
+    expect(screen.getByRole("heading", { name: /^Transfers \(Santander\) \d{4}$/ })).toBeInTheDocument();
   });
 
   it("renders page with summary", async () => {
@@ -770,6 +798,19 @@ describe("Dashboard page", () => {
     await waitFor(() => expect(screen.getByText(/Dashboard/)).toBeInTheDocument());
   });
 
+  it("shows the dash in the title only when a month is selected", async () => {
+    render(<Wrapper><Dashboard /></Wrapper>);
+    expect(await screen.findByRole("heading", { name: /^Dashboard \d{4}$/ })).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getAllByRole("combobox")[2]);
+    fireEvent.click(await screen.findByRole("option", { name: "All" }));
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getAllByRole("combobox")[2]);
+    fireEvent.click(await screen.findByRole("option", { name: String(new Date().getFullYear()) }));
+    fireEvent.mouseDown(screen.getAllByRole("combobox")[1]);
+    fireEvent.click(await screen.findByRole("option", { name: "Jan" }));
+    expect(await screen.findByRole("heading", { name: /^Dashboard — Jan \d{4}$/ })).toBeInTheDocument();
+  });
+
   it("clicks refresh button", async () => {
     render(<Wrapper><Dashboard /></Wrapper>);
     await waitFor(() => screen.getByText(/Dashboard/));
@@ -850,6 +891,7 @@ describe("Personal pages", () => {
     fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
     fireEvent.click(await screen.findByRole("option", { name: "Company Account" }));
     await waitFor(() => expect(mockListPersonalDeposits).toHaveBeenLastCalledWith(expect.objectContaining({ source: "COMPANY_TRANSFER" })));
+    expect(screen.getByRole("heading", { name: /^Personal Deposits \(Company Account\) \d{4}$/ })).toBeInTheDocument();
   });
 
   it("creates, edits and deletes a personal deposit", async () => {
@@ -934,6 +976,18 @@ describe("Personal pages", () => {
     expect(screen.queryByText("Net Balance")).not.toBeInTheDocument();
   });
 
+  it("switches the personal overview to a pie chart when a month is selected", async () => {
+    render(<Wrapper><PersonalDashboard /></Wrapper>);
+    await screen.findByText("Total Deposits");
+    expect(screen.queryByText(/^Type/)).not.toBeInTheDocument();
+    fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
+    fireEvent.click(await screen.findByRole("option", { name: "Jan" }));
+    const table = (await screen.findByText(/^Type/)).closest("table")!;
+    expect(within(table).getByRole("button", { name: "Deposits" })).toBeInTheDocument();
+    expect(within(table).getByRole("button", { name: "Expenses" })).toBeInTheDocument();
+    expect(within(table).getByText("R$ 750.00")).toBeInTheDocument();
+  });
+
   it("shows only company data on the company dashboard", async () => {
     render(<Wrapper><Dashboard /></Wrapper>);
     expect(await screen.findByText("Net Balance")).toBeInTheDocument();
@@ -966,6 +1020,15 @@ describe("Login page", () => {
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: "wrong" } });
     fireEvent.click(screen.getByText("Login"));
     await waitFor(() => expect(screen.getByText("Invalid username or password")).toBeInTheDocument());
+  });
+
+  it("tells the user when login attempts are limited", async () => {
+    mockLogin.mockRejectedValueOnce(Object.assign(new Error("limited"), { isAxiosError: true, response: { status: 429 } }));
+    render(<Wrapper><Login /></Wrapper>);
+    fireEvent.change(screen.getByLabelText(/username/i), { target: { value: "admin" } });
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: "wrong" } });
+    fireEvent.click(screen.getByText("Login"));
+    expect(await screen.findByText(/Too many attempts/)).toBeInTheDocument();
   });
 
   it("toggles remember me", () => {
