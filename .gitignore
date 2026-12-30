@@ -167,7 +167,7 @@ cython_debug/
 backend/logs/*
 frontend/logs/*
 
-# SSL Certificates
+# TLS Certificates
 certs/
 
 # Frontend

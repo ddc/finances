@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-### Finances SSL Certificate Generator
+### Finances TLS Certificate Generator
 ### Creates a self-signed CA and server certificate for HTTPS
 ###
 ### USAGE:
-###   ./create_ssl_certs.sh
+###   ./create_tls_certs.sh
 ###
 ### The certificates will be created in the 'certs' directory
 ### relative to the project root.
@@ -17,7 +17,8 @@ set -euo pipefail
 #############################################################################
 RSA_KEY_BITS=3072
 CA_KEY_BITS=4096
-VALIDITY=3650
+CA_VALIDITY=3650
+SERVER_VALIDITY=825
 CERT_SUBJ_BASE="/C=BR/ST=SP/L=SaoPaulo/O=DDCSoftwares/OU=IT/CN="
 SERVER_FILENAMES_PREFIX="finances_server"
 CA_FILENAMES_PREFIX="finances_ca"
@@ -30,6 +31,21 @@ BLUE="\033[1;94m"
 NC="\033[0m"
 #############################################################################
 
+fail() {
+    echo -e "${RED}Error: $1${NC}" >&2
+    exit 1
+}
+
+NEW_CA=false
+case "${1:-}" in
+    "") ;;
+    --new-ca) NEW_CA=true ;;
+    *) fail "unknown argument '$1' (only --new-ca is supported)" ;;
+esac
+
+CA_CRT="$CERT_DIR/${CA_FILENAMES_PREFIX}.crt"
+CA_KEY="$CERT_DIR/${CA_FILENAMES_PREFIX}.key"
+
 # Get server IP from .env or use default
 if [[ -f "$PROJECT_DIR/.env" ]]; then
     SERVER_IP=$(grep -E "^DJANGO_ALLOWED_HOSTS=" "$PROJECT_DIR/.env" | cut -d= -f2 | tr ',' '\n' | grep -E '^[0-9]+\.' | grep -v '^127\.' | head -1 || true)
@@ -40,7 +56,7 @@ FRONTEND_PORT=$(grep -E "^FRONTEND_PORT=" "$PROJECT_DIR/.env" 2>/dev/null | cut 
 
 echo ""
 echo -e "${BLUE}=============================================${NC}"
-echo -e "${BLUE}Finances SSL Certificate Generator${NC}"
+echo -e "${BLUE}Finances TLS Certificate Generator${NC}"
 echo -e "${BLUE}=============================================${NC}"
 echo ""
 echo -e "Server IP: ${GREEN}$SERVER_IP${NC}"
@@ -48,24 +64,31 @@ echo -e "Port: ${GREEN}$FRONTEND_PORT${NC}"
 echo -e "Output: ${GREEN}$CERT_DIR/${NC}"
 echo ""
 
-# Clean up existing certs
-if [[ -d "$CERT_DIR" ]]; then
-    echo -e "---> ${RED}Removing existing $CERT_DIR/${NC}"
-    rm -rf "$CERT_DIR"
+WORK_DIR=$(mktemp -d)
+trap 'rm -rf "$WORK_DIR"' EXIT
+
+if [[ "$NEW_CA" == false && ! -f "$CA_CRT" && ! -f "$CA_KEY" ]]; then
+    NEW_CA=true
 fi
 
-mkdir -p "$CERT_DIR"
+if [[ "$NEW_CA" == false ]]; then
+    [[ -f "$CA_CRT" && -f "$CA_KEY" ]] \
+        || fail "only one of ${CA_FILENAMES_PREFIX}.crt and ${CA_FILENAMES_PREFIX}.key exists in $CERT_DIR. Restore the other or use --new-ca"
+    openssl x509 -in "$CA_CRT" -noout -checkend "$((SERVER_VALIDITY * 86400))" >/dev/null \
+        || fail "the CA is unreadable or expires before a new ${SERVER_VALIDITY}-day server certificate would. Use --new-ca"
+    echo -e "---> [1-2/6] ${GREEN}Reusing the existing CA${NC}"
+    cp "$CA_CRT" "$CA_KEY" "$WORK_DIR/"
+else
+    # Step 1: Generate CA private key
+    echo "---> [1/6] Generating CA private key"
+    openssl genrsa -out "$WORK_DIR/${CA_FILENAMES_PREFIX}.key" $CA_KEY_BITS 2>/dev/null
 
-# Step 1: Generate CA private key
-echo "---> [1/6] Generating CA private key"
-openssl genrsa -out "$CERT_DIR/${CA_FILENAMES_PREFIX}.key" $CA_KEY_BITS 2>/dev/null
-
-# Step 2: Create CA certificate
-echo "---> [2/6] Creating CA certificate"
-openssl req -new -x509 -days $VALIDITY -key "$CERT_DIR/${CA_FILENAMES_PREFIX}.key" \
-    -out "$CERT_DIR/${CA_FILENAMES_PREFIX}.crt" \
-    -subj "${CERT_SUBJ_BASE}Finances CA" \
-    -extensions v3_ca -config <(cat <<EOF
+    # Step 2: Create CA certificate
+    echo "---> [2/6] Creating CA certificate"
+    openssl req -new -x509 -days $CA_VALIDITY -key "$WORK_DIR/${CA_FILENAMES_PREFIX}.key" \
+        -out "$WORK_DIR/${CA_FILENAMES_PREFIX}.crt" \
+        -subj "${CERT_SUBJ_BASE}Finances CA" \
+        -extensions v3_ca -config <(cat <<EOF
 [ req ]
 distinguished_name = req_distinguished_name
 x509_extensions = v3_ca
@@ -77,11 +100,12 @@ basicConstraints = critical,CA:TRUE
 keyUsage = critical,keyCertSign,cRLSign
 subjectKeyIdentifier = hash
 EOF
-) 2>/dev/null
+    ) 2>/dev/null
+fi
 
 # Step 3: Generate server private key
 echo "---> [3/6] Generating server private key"
-openssl genrsa -out "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.key" $RSA_KEY_BITS 2>/dev/null
+openssl genrsa -out "$WORK_DIR/${SERVER_FILENAMES_PREFIX}.key" $RSA_KEY_BITS 2>/dev/null
 
 # Step 4: Create certificate extension file with all IPs from .env
 echo "---> [4/6] Creating certificate extension file"
@@ -106,33 +130,32 @@ echo "---> [4/6] Creating certificate extension file"
             echo "IP.$IP_COUNT = $ip"
         done < <(grep -E "^DJANGO_ALLOWED_HOSTS=" "$PROJECT_DIR/.env" | cut -d= -f2 | tr ',' '\n' | grep -E '^[0-9]+\.')
     fi
-} > "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.ext"
+} > "$WORK_DIR/${SERVER_FILENAMES_PREFIX}.ext"
 
 # Step 5: Generate Certificate Signing Request (CSR)
 echo "---> [5/6] Creating Certificate Signing Request (CSR)"
-openssl req -new -key "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.key" -out "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.csr" \
+openssl req -new -key "$WORK_DIR/${SERVER_FILENAMES_PREFIX}.key" -out "$WORK_DIR/${SERVER_FILENAMES_PREFIX}.csr" \
     -subj "${CERT_SUBJ_BASE}finances" 2>/dev/null
 
 # Step 6: Sign the certificate with CA
 echo "---> [6/6] Signing certificate with CA"
-openssl x509 -req -in "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.csr" \
-    -CA "$CERT_DIR/${CA_FILENAMES_PREFIX}.crt" \
-    -CAkey "$CERT_DIR/${CA_FILENAMES_PREFIX}.key" \
+openssl x509 -req -in "$WORK_DIR/${SERVER_FILENAMES_PREFIX}.csr" \
+    -CA "$WORK_DIR/${CA_FILENAMES_PREFIX}.crt" \
+    -CAkey "$WORK_DIR/${CA_FILENAMES_PREFIX}.key" \
     -CAcreateserial \
-    -out "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.crt" \
-    -days $VALIDITY \
+    -out "$WORK_DIR/${SERVER_FILENAMES_PREFIX}.crt" \
+    -days $SERVER_VALIDITY \
     -sha256 \
-    -extfile "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.ext" \
-    -extensions v3_req 2>/dev/null
+    -extfile "$WORK_DIR/${SERVER_FILENAMES_PREFIX}.ext" \
+    -extensions v3_req 2>/dev/null \
+    || fail "could not sign the server certificate. Check that the CA certificate and key belong together, or use --new-ca"
 
-# Set permissions
-chmod 600 "$CERT_DIR/${CA_FILENAMES_PREFIX}.key"
-chmod 644 "$CERT_DIR/${CA_FILENAMES_PREFIX}.crt"
-chmod 644 "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.key"
-chmod 644 "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.crt"
-
-# Clean up temporary files
-rm -f "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.csr" "$CERT_DIR/${SERVER_FILENAMES_PREFIX}.ext" "$CERT_DIR/${CA_FILENAMES_PREFIX}.srl"
+mkdir -p "$CERT_DIR"
+if [[ "$NEW_CA" == true ]]; then
+    install -m 600 "$WORK_DIR/${CA_FILENAMES_PREFIX}.key" "$CA_KEY"
+    install -m 644 "$WORK_DIR/${CA_FILENAMES_PREFIX}.crt" "$CA_CRT"
+fi
+install -m 644 "$WORK_DIR/${SERVER_FILENAMES_PREFIX}.key" "$WORK_DIR/${SERVER_FILENAMES_PREFIX}.crt" "$CERT_DIR/"
 
 # Get certificate expiry dates
 CA_EXPIRY=$(openssl x509 -in "$CERT_DIR/${CA_FILENAMES_PREFIX}.crt" -noout -enddate | sed 's/notAfter=//')
@@ -144,7 +167,7 @@ echo "---> Saving certificate metadata"
     echo "{"
     echo "  \"SERVER_IP\": \"$SERVER_IP\","
     echo "  \"FRONTEND_PORT\": \"$FRONTEND_PORT\","
-    echo "  \"VALIDITY_DAYS\": \"$VALIDITY\","
+    echo "  \"VALIDITY_DAYS\": \"$SERVER_VALIDITY\","
     echo "  \"CA_EXPIRES\": \"$CA_EXPIRY\","
     echo "  \"SERVER_EXPIRES\": \"$SERVER_EXPIRY\""
     echo "}"
