@@ -62,7 +62,7 @@
 | Frontend        | React+ Vite + MUI + Recharts                         |
 | Database        | PostgreSQL (data + file storage)                     |
 | Auth            | httpOnly cookie + token expiration                   |
-| SSL             | TLSv1.3 self-signed certificates                     |
+| TLS             | TLSv1.3 self-signed certificates                     |
 | i18n            | EN-US, PT-BR (locale-aware number formatting)        |
 | File Storage    | PDF files stored in PostgreSQL (BinaryField)         |
 | Package Manager | uv (backend), bun (frontend)                         |
@@ -182,13 +182,17 @@ Generate a secret key:
 python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-### 3. Generate SSL certificates
+### 3. Generate TLS certificates
 
 ```bash
-./utilities/create_ssl_certs.sh
+./utilities/create_tls_certs.sh
 ```
 
 Import `certs/finances_ca.crt` into your browser's trusted certificate authorities.
+
+The server certificate lasts 825 days. Run the script again to renew it or after changing the IPs in
+`DJANGO_ALLOWED_HOSTS`, then apply it with `docker compose up -d --force-recreate`. The existing CA is reused, so there
+is no need to import it again. To create a new CA, run `./utilities/create_tls_certs.sh --new-ca` and import it.
 
 ### 4. Start the application
 
